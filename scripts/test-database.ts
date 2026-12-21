@@ -1701,7 +1701,13 @@ await test("Internal Docs enforce view/edit privileges, immutable creator, templ
   assert.equal((await snapshot("docs", {}, id)).documents[0].creator, admin);
   await assert.rejects(cmd("update_doc", doc, id, 1));
   await assert.rejects(
-    cmd("update_doc", { ...doc, body: "x".repeat(50001) }, id, 2),
+    cmd("update_doc", { ...doc, body: "x".repeat(250001) }, id, 2),
+  );
+  await cmd(
+    "update_doc",
+    { ...doc, title: "Updated SOP", body: "x".repeat(60000) },
+    id,
+    2,
   );
   await db.exec("reset role");
   await db.query(

@@ -1,15 +1,12 @@
 "use client";
 import { SelectionTable } from "./selection-table";
-import { FileText } from "lucide-react";
+import { ArrowLeft, FileText, Plus } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import type { Command, InternalDoc, Snapshot, Filters } from "@/lib/model";
 import { can, shortDate } from "@/lib/format";
 import { Button } from "./ui/button";
-import { RichEditor } from "./rich-editor";
-import { Markdown } from "./markdown";
-import { readNoteDocument, noteDocumentHtml } from "@/lib/note-document";
-import { Modal } from "./ui/dialog";
+import { NoteCanvas, type NoteTemplateOption } from "./note-canvas";
 import { DocSharing } from "./doc-sharing";
 import { ClickableRow } from "./clickable-row";
 
@@ -53,13 +50,13 @@ export function InternalDocs({
     setDirty(true);
     onDirty(true);
   };
-  const templates =
-    s.templates?.filter(
+  const templates: NoteTemplateOption[] = (s.templates || [])
+    .filter(
       (t) =>
         t.active && t.kind === "internal_doc" && typeof t.content === "string",
-    ) || [];
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
+    )
+    .map((t) => ({ id: t.id, name: t.name, content: String(t.content) }));
+  async function save() {
     if (
       await run({
         action: document ? "update_doc" : "create_doc",
@@ -74,101 +71,115 @@ export function InternalDocs({
       setMode("view");
     }
   }
-  const fields = (
-    <>
-      <fieldset className="form-grid doc-fields" disabled={busy}>
-        <label>
-          Judul *
-          <input
-            required
-            maxLength={200}
-            value={title}
-            onChange={(e) => {
-              setTitle(e.target.value);
-              change();
-            }}
-          />
-        </label>
-        <label>
-          Date *
-          <input
-            type="date"
-            required
-            value={date}
-            onChange={(e) => {
-              setDate(e.target.value);
-              change();
-            }}
-          />
-        </label>
-        <label>
-          Category *
-          <input
-            required
-            maxLength={100}
-            list="doc-categories"
-            value={category}
-            onChange={(e) => {
-              setCategory(e.target.value);
-              change();
-            }}
-          />
-          <datalist id="doc-categories">
-            <option>General</option>
-            <option>SOP</option>
-            <option>Meeting notes</option>
-            <option>Policy</option>
-            <option>Knowledge base</option>
-          </datalist>
-        </label>
-      </fieldset>
+  const metaEditor = (
+    <div className="doc-meta-inputs">
       <label>
-        Template
-        <select
+        Date *
+        <input
+          type="date"
+          required
           disabled={busy}
-          defaultValue=""
+          value={date}
           onChange={(e) => {
-            const template = templates.find((t) => t.id === e.target.value);
-            if (
-              template &&
-              (!body || confirm("Ganti isi dokumen dengan template ini?"))
-            ) {
-              setBody(String(template.content));
-              change();
+            setDate(e.target.value);
+            change();
+          }}
+        />
+      </label>
+      <label>
+        Category *
+        <input
+          required
+          maxLength={100}
+          list="doc-categories"
+          disabled={busy}
+          value={category}
+          onChange={(e) => {
+            setCategory(e.target.value);
+            change();
+          }}
+        />
+        <datalist id="doc-categories">
+          <option>General</option>
+          <option>MoM</option>
+          <option>SOP</option>
+          <option>Meeting notes</option>
+          <option>Policy</option>
+          <option>Knowledge base</option>
+        </datalist>
+      </label>
+    </div>
+  );
+  if (creating) {
+    return (
+      <>
+        <button
+          type="button"
+          className="back-link"
+          onClick={() => {
+            if (!busy && (!dirty || confirm("Buang perubahan dokumen?"))) {
+              setCreating(false);
+              setDirty(false);
+              onDirty(false);
             }
-            e.target.value = "";
           }}
         >
-          <option value="">Pilih template…</option>
-          {templates.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <RichEditor
-        disabled={busy}
-        value={body}
-        onChange={(v) => {
-          setBody(v);
-          change();
-        }}
-        label="Isi dokumen"
-      />
-      <div className="row-actions">
-        <Button disabled={busy || !title.trim() || !category.trim()}>
-          Simpan dokumen
-        </Button>
-        {dirty && <small>Perubahan belum disimpan</small>}
-      </div>
-    </>
-  );
+          <ArrowLeft size={15} />
+          Internal Docs
+        </button>
+        <section className="panel spaced-panel doc-editor">
+          <NoteCanvas
+            editorKey="new-internal-doc"
+            asForm
+            title={title}
+            onTitleChange={(value) => {
+              setTitle(value);
+              change();
+            }}
+            titleLabel="Judul *"
+            titlePlaceholder="Judul dokumen atau MoM…"
+            body={body}
+            onBodyChange={(value) => {
+              setBody(value);
+              change();
+            }}
+            bodyLabel="Isi dokumen"
+            editable={editable}
+            editing
+            busy={busy}
+            dirty={dirty}
+            onSave={save}
+            saveLabel="Simpan dokumen"
+            saveVariant="button"
+            saveDisabled={!title.trim() || !category.trim()}
+            onCancel={() => {
+              if (dirty && !confirm("Buang perubahan dokumen?")) return;
+              setCreating(false);
+              setDirty(false);
+              onDirty(false);
+            }}
+            metadata={metaEditor}
+            templates={templates}
+            onApplyTemplate={(picked) => {
+              setBody(picked.content);
+              change();
+            }}
+            onImportComplete={(imported) => {
+              if (!title.trim()) setTitle(imported.title);
+              setBody(imported.body);
+              change();
+            }}
+          />
+        </section>
+      </>
+    );
+  }
   if (document)
     return (
       <>
         <button className="back-link" onClick={() => navigate("/docs")}>
-          ← Internal Docs
+          <ArrowLeft size={15} />
+          Internal Docs
         </button>
         <div className="detail-heading">
           <div>
@@ -219,49 +230,44 @@ export function InternalDocs({
           </div>
         </div>
         {sharing && <DocSharing doc={document} />}
-        {editable && mode === "edit" ? (
-          <form className="doc-editor modal-form" onSubmit={save}>
-            {fields}
-          </form>
-        ) : (
-          <article className="doc-editor">
-            <Markdown body={body} />
-          </article>
-        )}
-        {dirty && (
-          <Button
-            variant="outline"
-            onClick={async () => {
-              const note = readNoteDocument(body);
-              if (!note) {
-                await navigator.clipboard.writeText(body);
-                return;
-              }
-              const html = noteDocumentHtml(note);
-              const parsed = new DOMParser().parseFromString(html, "text/html");
-              parsed
-                .querySelectorAll("th,td")
-                .forEach((cell) => cell.append("\t"));
-              parsed
-                .querySelectorAll("p,h1,h2,h3,h4,h5,h6,pre,li,tr,blockquote")
-                .forEach((block) => block.append("\n"));
-              parsed
-                .querySelectorAll("br")
-                .forEach((br) => br.replaceWith("\n"));
-              const text = parsed.body.textContent || "";
-              if (typeof ClipboardItem !== "undefined") {
-                await navigator.clipboard.write([
-                  new ClipboardItem({
-                    "text/html": new Blob([html], { type: "text/html" }),
-                    "text/plain": new Blob([text], { type: "text/plain" }),
-                  }),
-                ]);
-              } else await navigator.clipboard.writeText(text);
+        <section className="panel spaced-panel doc-editor">
+          <NoteCanvas
+            editorKey={document.id}
+            asForm={editable && mode === "edit"}
+            hideTitle={mode === "view"}
+            title={editable && mode === "edit" ? title : document.title}
+            onTitleChange={(value) => {
+              setTitle(value);
+              change();
             }}
-          >
-            Copy changes
-          </Button>
-        )}
+            titleLabel="Judul *"
+            body={body}
+            onBodyChange={(value) => {
+              setBody(value);
+              change();
+            }}
+            bodyLabel="Isi dokumen"
+            editable={editable}
+            editing={mode === "edit"}
+            busy={busy}
+            dirty={dirty}
+            onSave={save}
+            saveLabel="Simpan dokumen"
+            saveVariant="button"
+            saveDisabled={!title.trim() || !category.trim()}
+            metadata={editable && mode === "edit" ? metaEditor : undefined}
+            templates={templates}
+            onApplyTemplate={(picked) => {
+              setBody(picked.content);
+              change();
+            }}
+            onImportComplete={(imported) => {
+              if (!title.trim()) setTitle(imported.title);
+              setBody(imported.body);
+              change();
+            }}
+          />
+        </section>
       </>
     );
   return (
@@ -275,10 +281,12 @@ export function InternalDocs({
               setDate(s.today);
               setCategory("General");
               setBody("");
+              setDirty(false);
               setCreating(true);
             }}
           >
-            + Dokumen baru
+            <Plus size={15} />
+            Dokumen baru
           </Button>
         )}
       </div>
@@ -351,23 +359,6 @@ export function InternalDocs({
           </div>
         )}
       </div>
-      {creating && (
-        <Modal
-          open
-          title="Dokumen baru"
-          onClose={() => {
-            if (!busy && (!dirty || confirm("Buang perubahan dokumen?"))) {
-              setCreating(false);
-              setDirty(false);
-              onDirty(false);
-            }
-          }}
-        >
-          <form className="modal-form" onSubmit={save}>
-            {fields}
-          </form>
-        </Modal>
-      )}
     </>
   );
 }

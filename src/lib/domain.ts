@@ -94,7 +94,7 @@ const notesSchema = z
       title: z.string().trim().min(1).max(120),
       body: z
         .string()
-        .max(50000)
+        .max(250000)
         .refine((value) => {
           try {
             readNoteDocument(value);

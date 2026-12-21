@@ -159,7 +159,7 @@ export async function POST(request: Request) {
         title: z.string().trim().min(1).max(200),
         date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
         category: z.string().trim().min(1).max(100),
-        body: z.string().max(50000),
+        body: z.string().max(250000),
       }).parse(command.data);
     if (["create_transaction", "edit_transaction"].includes(command.action))
       money(command.data?.amount);

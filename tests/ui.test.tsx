@@ -1262,7 +1262,8 @@ test("sales notes are isolated and itinerary descriptions use plain text", async
     assert.equal(ui.queryByLabelText("Judul note"), null);
     fireEvent.click(ui.getByRole("button", { name: "Notes" }));
     assert.ok(ui.getByLabelText("Judul note"));
-    assert.ok(ui.container.querySelector(".panel > .template-picker"));
+    assert.ok(ui.container.querySelector(".notes-panel .note-canvas"));
+    assert.ok(ui.container.querySelector(".notes-panel .note-action-bar"));
     fireEvent.click(ui.getByRole("button", { name: "Itinerary Draft" }));
     assert.equal(ui.queryByLabelText("Activity description"), null);
     fireEvent.click(ui.getByRole("button", { name: "Edit itinerary" }));

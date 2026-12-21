@@ -10,6 +10,7 @@ import {
 } from "../src/lib/note-document";
 import { publicMarkdown } from "../src/lib/public-markdown";
 import { validateContent } from "../src/lib/domain";
+import { readImportedNoteFile } from "../src/lib/note-clipboard";
 
 const aiText = `## Rencana perjalanan
 
@@ -147,4 +148,40 @@ test("JSON renderer escapes content and rejects executable links or unsupported 
       ],
     }),
   );
+});
+
+test("large MoM BlockNote documents over 50k chars validate and MoM file import parses cleanly", async () => {
+  const bigBlocks: NoteBlock[] = Array.from({ length: 450 }, (_, i) => ({
+    id: `blk-${i}`,
+    type: "paragraph",
+    props: { textColor: "default", backgroundColor: "default", textAlignment: "left" },
+    content: [{ type: "text", text: `Agenda point ${i + 1}: konfirmasi itinerary, hotel, bus, dan dokumen peserta.`, styles: {} }],
+    children: [],
+  }));
+  const largeBody = writeNoteDocument(bigBlocks);
+  assert.ok(largeBody.length > 50_000, `Expected >50k body, got ${largeBody.length}`);
+  assert.doesNotThrow(() =>
+    validateContent({
+      notes: [
+        {
+          id: "10000000-0000-4000-8000-000000000002",
+          title: "MoM Kickoff Lombok",
+          body: largeBody,
+        },
+      ],
+    }),
+  );
+
+  const mdFile = new File(["# MoM Kickoff\n\n- Konfirmasi hotel\n- Konfirmasi bus\n"], "MoM_Kickoff_Lombok.md", {
+    type: "text/markdown",
+  });
+  const imported = await readImportedNoteFile(mdFile);
+  assert.equal(imported.title, "MoM Kickoff Lombok");
+  assert.match(imported.body, /# MoM Kickoff/);
+
+  const badFile = new File(["binary"], "MoM.pdf", { type: "application/pdf" });
+  await assert.rejects(() => readImportedNoteFile(badFile), /Format file belum didukung/);
+
+  const emptyFile = new File(["   \n  "], "empty.txt", { type: "text/plain" });
+  await assert.rejects(() => readImportedNoteFile(emptyFile), /File kosong/);
 });

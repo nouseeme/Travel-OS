@@ -819,6 +819,12 @@
   .doc-editor {
     padding: 14px;
   }
+  .doc-meta-inputs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .note-dirty-badge {
+    margin-left: 0;
+  }
   .finance-table table {
     min-width: 760px;
   }

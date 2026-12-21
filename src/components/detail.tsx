@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { PlainNote } from "./plain-note";
 import { NoteSharing } from "./note-sharing";
+import { NoteCanvas, type NoteTemplateOption } from "./note-canvas";
 import { ApplyTemplate } from "./p1";
 import { Sharing } from "./sharing";
 import {
@@ -64,8 +65,6 @@ import { Modal } from "./ui/dialog";
 import { SelectionTable } from "./selection-table";
 import { contactName } from "@/lib/contacts";
 import { ContactNameInput } from "./contact-name-input";
-import { Markdown } from "./markdown";
-import { RichEditor } from "./rich-editor";
 import { Budget } from "./p2";
 import { localTimezone } from "@/lib/time";
 import type { Editor } from "./forms";
@@ -369,24 +368,17 @@ export function Detail({
       {tab === "notes" && (
         <Notes
           j={j}
+          s={s}
           edit={edit}
           manageShare={
             !shared && can(s.user, j.kind === "lead" ? "sales" : "trips", true)
           }
+          allowTemplates={edit && !shared}
+          templateBusy={busy || localDirty}
           busy={busy}
           run={saveContent}
+          runCommand={run}
           dirty={(v, d) => areaDirty("notes", v, d)}
-          tools={
-            edit && !shared ? (
-              <ApplyTemplate
-                s={s}
-                j={j}
-                busy={busy || localDirty}
-                run={run}
-                area="notes"
-              />
-            ) : undefined
-          }
         />
       )}
       {tab === "itinerary" && (
@@ -586,13 +578,22 @@ type ContentProps = {
 };
 function Notes({
   j,
+  s,
   edit,
   busy,
   run,
+  runCommand,
   dirty,
-  tools,
   manageShare,
-}: ContentProps & { tools?: React.ReactNode; manageShare: boolean }) {
+  allowTemplates,
+  templateBusy,
+}: ContentProps & {
+  s: Snapshot;
+  runCommand: (c: Command) => Promise<boolean>;
+  manageShare: boolean;
+  allowTemplates: boolean;
+  templateBusy: boolean;
+}) {
   const [notes, setNotes] = useState<Note[]>(structuredClone(j.notes)),
     [selected, setSelected] = useState(j.notes[0]?.id || ""),
     [changed, setChanged] = useState(false);
@@ -620,81 +621,87 @@ function Notes({
       dirty(false);
     }
   }
-  const saveButton = (
-    <button
-      type="button"
-      className="icon-button"
-      aria-label="Simpan notes"
-      title="Simpan notes"
-      disabled={!changed || busy}
-      onClick={save}
-    >
-      <Save size={15} />
-    </button>
-  );
+  const templates: NoteTemplateOption[] = allowTemplates
+    ? (s.templates || [])
+        .filter(
+          (t) =>
+            t.active &&
+            typeof t.content === "string" &&
+            t.kind === (j.kind === "lead" ? "lead_note" : "trip_note"),
+        )
+        .map((t) => ({ id: t.id, name: t.name, content: String(t.content) }))
+    : [];
+  const createNote = () => {
+    const id = crypto.randomUUID();
+    update([...notes, { id, title: "Catatan baru", body: "" }]);
+    setSelected(id);
+  };
   return (
     <section className="panel spaced-panel notes-panel">
       <div className="panel-heading">
         <div>
           <h2>Notes</h2>
-          <p>Catatan dan informasi perjalanan.</p>
+          <p>Catatan, MoM, dan informasi {j.kind === "lead" ? "prospek" : "perjalanan"}.</p>
         </div>
         <div className="row-actions">
           {edit && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                const id = crypto.randomUUID();
-                update([...notes, { id, title: "Catatan baru", body: "" }]);
-                setSelected(id);
-              }}
-            >
+            <Button size="sm" variant="outline" onClick={createNote}>
               <Plus size={14} />
               Note
             </Button>
           )}
-          {edit && !note && changed && saveButton}
-          {changed && <CopyChanges value={notes} />}
+          {edit && !note && changed && (
+            <Button size="sm" disabled={busy} onClick={save}>
+              <Save size={14} />
+              Simpan notes
+            </Button>
+          )}
         </div>
       </div>
-      {tools}
       <div className="note-layout">
-        <aside className="note-list">
+        <aside className="note-list" aria-label="Daftar notes">
           {notes.map((n) => (
             <button
               key={n.id}
+              type="button"
               className={n.id === note?.id ? "selected" : ""}
               onClick={() => setSelected(n.id)}
             >
-              {n.title}
+              {n.title || "Tanpa judul"}
             </button>
           ))}
+          {!notes.length && (
+            <p className="note-list-empty">Belum ada catatan.</p>
+          )}
         </aside>
         <div className="note-body">
-          {note && (
-            <>
-              <div className="note-title-row">
-                {edit ? (
-                  <input
-                    className="note-title"
-                    aria-label="Judul note"
-                    value={note.title}
-                    onChange={(e) =>
-                      update(
-                        notes.map((n) =>
-                          n.id === note.id
-                            ? { ...n, title: e.target.value }
-                            : n,
-                        ),
-                      )
-                    }
-                  />
-                ) : (
-                  <h3 className="note-title">{note.title}</h3>
-                )}
-                {edit && saveButton}
-                {manageShare && j.notes.some((saved) => saved.id === note.id) && (
+          {note ? (
+            <NoteCanvas
+              editorKey={note.id}
+              title={note.title}
+              onTitleChange={(title) =>
+                update(
+                  notes.map((n) => (n.id === note.id ? { ...n, title } : n)),
+                )
+              }
+              titleLabel="Judul note"
+              body={note.body}
+              onBodyChange={(body) =>
+                update(
+                  notes.map((n) => (n.id === note.id ? { ...n, body } : n)),
+                )
+              }
+              bodyLabel="Isi note"
+              editable={edit}
+              editing={edit}
+              busy={busy}
+              dirty={changed}
+              onSave={save}
+              saveLabel="Simpan notes"
+              saveDisabled={!changed}
+              saveVariant="icon"
+              shareControl={
+                manageShare && j.notes.some((saved) => saved.id === note.id) ? (
                   <NoteSharing
                     key={j.id + ":" + note.id}
                     journeyId={j.id}
@@ -702,44 +709,39 @@ function Notes({
                     canCreate={edit}
                     disabled={busy || changed}
                   />
-                )}
-                {edit && (
-                  <button
-                    type="button"
-                    className="icon-button negative"
-                    aria-label="Hapus note"
-                    title="Hapus note"
-                    onClick={() => {
-                      if (confirm("Hapus named note ini?"))
-                        update(notes.filter((n) => n.id !== note.id));
-                    }}
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                )}
-              </div>
-              {!edit ? (
-                <Markdown body={note.body} />
-              ) : (
-                <RichEditor
-                  key={note.id}
-                  label="Isi note"
-                  disabled={busy}
-                  value={note.body}
-                  onChange={(body) =>
-                    update(
-                      notes.map((n) => (n.id === note.id ? { ...n, body } : n)),
-                    )
-                  }
-                />
+                ) : undefined
+              }
+              onDelete={() => {
+                if (confirm("Hapus named note ini?"))
+                  update(notes.filter((n) => n.id !== note.id));
+              }}
+              deleteLabel="Hapus note"
+              templates={templates}
+              templateLabel="Note template"
+              templateDisabled={templateBusy}
+              allowAppendTemplate
+              onApplyTemplate={(picked, mode) => {
+                void runCommand({
+                  action: "apply_template",
+                  id: j.id,
+                  version: j.version,
+                  data: { template: picked.id, mode },
+                });
+              }}
+            />
+          ) : (
+            <div className="empty-state small">
+              <p>Belum ada catatan di sini.</p>
+              {edit && (
+                <Button size="sm" variant="outline" onClick={createNote}>
+                  <Plus size={14} />
+                  Buat catatan pertama
+                </Button>
               )}
-            </>
+            </div>
           )}
         </div>
       </div>
-      {changed && (
-        <div className="unsaved-label">Perubahan belum disimpan.</div>
-      )}
     </section>
   );
 }

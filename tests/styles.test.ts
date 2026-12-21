@@ -68,3 +68,41 @@ test("typography has no sub-12px declarations and reduced motion disables all ef
   });
   assert.ok(reducedMotion);
 });
+
+test("note editor and markdown viewer share identical typography scale", () => {
+  const root = css("components");
+  const decl = (selector: string, prop: string) => {
+    let found: string | undefined;
+    root.walkRules(selector, (rule) => {
+      if (rule.parent?.type === "atrule") return;
+      rule.walkDecls(prop, (d) => {
+        found = d.value;
+      });
+    });
+    return found;
+  };
+  assert.equal(
+    decl(".note-block-editor .bn-editor", "font-size"),
+    decl(".markdown", "font-size"),
+  );
+  assert.equal(
+    decl(".note-block-editor .bn-editor", "line-height"),
+    decl(".markdown", "line-height"),
+  );
+  assert.equal(
+    decl('.note-block-editor [data-content-type="heading"]', "--level"),
+    decl(".markdown h1", "font-size"),
+  );
+  assert.equal(
+    decl('.note-block-editor [data-content-type="heading"][data-level="2"]', "--level"),
+    decl(".markdown h2", "font-size"),
+  );
+  assert.equal(
+    decl('.note-block-editor [data-content-type="heading"][data-level="3"]', "--level"),
+    decl(".markdown h3", "font-size"),
+  );
+  assert.equal(
+    decl('.note-block-editor [data-content-type="heading"][data-level="4"]', "--level"),
+    decl(".markdown h4", "font-size"),
+  );
+});
