@@ -1,5 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
-import { escapeSharedHtml, publicDocument } from "@/lib/public-document";
+import {
+  escapeSharedHtml,
+  notePreviewText,
+  publicDocument,
+} from "@/lib/public-document";
 import { publicMarkdown } from "@/lib/public-markdown";
 
 const slugPattern = /^[a-z0-9][a-z0-9-]{0,79}$/;
@@ -38,10 +42,17 @@ export async function GET(
       typeof data?.title === "string" &&
       typeof data?.body === "string"
     ) {
+      const rendered = publicMarkdown(data.body);
+      const origin = process.env.APP_URL || new URL(request.url).origin;
       return publicDocument(
-        `<h1>${escapeSharedHtml(data.title)}</h1><div class="note-table-scroll">${publicMarkdown(data.body)}</div>`,
+        `<h1>${escapeSharedHtml(data.title)}</h1>${rendered}`,
         200,
-        "Shared note",
+        data.title || "Shared note",
+        {
+          description:
+            notePreviewText(rendered) || "Catatan baca-saja dari Egimu Travel.",
+          origin,
+        },
       );
     }
   }
@@ -50,5 +61,6 @@ export async function GET(
     "<h1>Link unavailable</h1><p>Link note ini tidak tersedia.</p>",
     404,
     "Shared note",
+    { origin: process.env.APP_URL || new URL(request.url).origin },
   );
 }

@@ -30,6 +30,11 @@ export function Markdown({ body }: { body: string }) {
             </a>
           ),
           img: () => null,
+          table: ({ children }) => (
+            <div className="note-table-scroll">
+              <table>{children}</table>
+            </div>
+          ),
         }}
       >
         {body || "_Belum ada catatan._"}

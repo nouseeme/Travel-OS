@@ -9,6 +9,7 @@ import {
   type NoteBlock,
 } from "../src/lib/note-document";
 import { publicMarkdown } from "../src/lib/public-markdown";
+import { notePreviewText, publicDocument } from "../src/lib/public-document";
 import { validateContent } from "../src/lib/domain";
 import { readImportedNoteFile } from "../src/lib/note-clipboard";
 
@@ -184,4 +185,20 @@ test("large MoM BlockNote documents over 50k chars validate and MoM file import 
 
   const emptyFile = new File(["   \n  "], "empty.txt", { type: "text/plain" });
   await assert.rejects(() => readImportedNoteFile(emptyFile), /File kosong/);
+
+  const mdTableHtml = publicMarkdown(
+    "# Action Plan\n\n| Item | PIC | Deadline |\n| --- | --- | --- |\n| Poster | Noufal | Senin |\n",
+  );
+  assert.match(mdTableHtml, /<div class="note-table-scroll"><table>/);
+  assert.doesNotMatch(mdTableHtml, /^<div class="note-table-scroll"><h1/);
+
+  const res = publicDocument("<p>Halo tim</p>", 200, "Weekly Meeting 21 Des", {
+    description: notePreviewText(mdTableHtml),
+    origin: "https://internal.egimu.com",
+  });
+  const html = await res.text();
+  assert.match(html, /<link rel="icon" type="image\/png" href="\/icon\.png">/);
+  assert.match(html, /property="og:title" content="Weekly Meeting 21 Des · Egimu Travel"/);
+  assert.match(html, /property="og:description" content="Action Plan Item PIC Deadline Poster Noufal Senin"/);
+  assert.match(html, /property="og:image" content="https:\/\/internal\.egimu\.com\/brand\/egimu-logo\.jpg"/);
 });

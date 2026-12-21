@@ -12,6 +12,13 @@ export const metadata: Metadata = {
   description:
     "Ruang kerja Egimu Travel untuk lead, perjalanan, pekerjaan, dan pencatatan kas.",
   robots: { index: false, follow: false },
+  openGraph: {
+    siteName: "Egimu Travel",
+    title: "travelOS · Egimu Travel",
+    description:
+      "Ruang kerja Egimu Travel untuk lead, perjalanan, pekerjaan, dan pencatatan kas.",
+    images: ["/brand/egimu-logo.jpg"],
+  },
 };
 export const viewport: Viewport = {
   width: "device-width",

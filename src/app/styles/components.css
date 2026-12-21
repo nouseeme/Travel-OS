@@ -2793,10 +2793,13 @@
 }
 .note-surface-body {
   min-width: 0;
+  max-width: 100%;
   min-height: 280px;
 }
 .note-read-surface {
   padding: 10px 12px 32px 4px;
+  min-width: 0;
+  max-width: 100%;
 }
 .markdown {
   font-family: var(--font-sans);
@@ -2804,15 +2807,33 @@
   font-size: 0.9375rem;
   color: var(--ink);
   line-height: 1.65;
+  min-width: 0;
+  max-width: 100%;
 }
 .markdown table {
-  display: block;
-  overflow-x: auto;
-  max-width: 100%;
+  display: table;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+.markdown :is(th, td) {
+  border: 1px solid var(--line);
+  padding: 8px 12px;
+  vertical-align: top;
+  min-width: 96px;
+}
+.markdown th {
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-weight: 600;
 }
 .note-table-scroll {
-  overflow-x: auto;
+  display: block;
+  width: 100%;
   max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   margin-block: var(--space-3);
 }
 .note-document table {
@@ -2995,6 +3016,11 @@
   font-size: var(--text-sm);
   line-height: 1.55;
   border-collapse: collapse;
+}
+.note-block-editor [data-content-type="table"] {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 .note-block-editor .bn-editor :is(th, td) {
   border-color: var(--line);

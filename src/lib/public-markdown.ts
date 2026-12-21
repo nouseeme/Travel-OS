@@ -23,5 +23,8 @@ const processor = unified()
 export function publicMarkdown(body: string) {
   const document = readNoteDocument(body);
   if (document) return noteDocumentHtml(document);
-  return String(processor.processSync(body));
+  return String(processor.processSync(body)).replace(
+    /<table>([\s\S]*?)<\/table>/g,
+    '<div class="note-table-scroll"><table>$1</table></div>',
+  );
 }
