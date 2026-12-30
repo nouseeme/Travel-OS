@@ -183,13 +183,13 @@ export function toDigestItem(row: StoredOutboxRow, appUrl: string): DigestItem {
 
   if (row.event_key === "task_assigned") {
     const parts = [`Ditugaskan oleh ${p.actorName}`];
-    if (p.due) parts.push(`Tenggat ${p.due}`);
+    if (p.due) parts.push(`Deadline ${p.due}`);
     if (p.contextLabel) parts.push(p.contextLabel);
     return { badge: "Tugas baru", title: p.title, meta: parts.join(" · "), url };
   }
   if (row.event_key === "task_reassigned_in") {
     const parts = [`Dipindahkan oleh ${p.actorName}`];
-    if (p.due) parts.push(`Tenggat ${p.due}`);
+    if (p.due) parts.push(`Deadline ${p.due}`);
     if (p.contextLabel) parts.push(p.contextLabel);
     return {
       badge: "Tugas dipindahkan",

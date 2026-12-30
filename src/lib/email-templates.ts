@@ -172,17 +172,20 @@ function renderEmailLayout(opts: LayoutOptions): { html: string; text: string } 
               </td>
             </tr>
 
-            <!-- Quiet Workspace Footer (Thrivology / Vercel Wrapped cleanliness) -->
+            <!-- Quiet Workspace & Confidentiality Footer -->
             <tr>
               <td style="border-top:1px solid #EFECE8;padding-top:20px;">
-                <p style="margin:0 0 6px 0;font-family:${FONT_SANS};font-size:12px;line-height:1.6;color:#787174;">
+                <p style="margin:0 0 8px 0;font-family:${FONT_SANS};font-size:12px;line-height:1.6;color:#787174;">
                   travelOS &middot; Ruang kerja operasional Egimu Travel &middot;
                   <a href="${escapeHtml(baseUrl)}" style="color:#1C1618;text-decoration:underline;">${escapeHtml(hostDisplay)}</a>
                 </p>
+                <p style="margin:0 0 6px 0;font-family:${FONT_SANS};font-size:11.5px;line-height:1.6;color:#8E878A;">
+                  Pemberitahuan kerahasiaan: Email ini beserta seluruh informasi di dalamnya bersifat rahasia dan hanya ditujukan bagi penerima internal Egimu Travel. Mohon menjaga integritas data dan tidak meneruskan atau menyebarluaskan isi email ini tanpa izin.
+                </p>
                 ${
                   showPreferenceHint
-                    ? `<p style="margin:6px 0 0 0;font-family:${FONT_SANS};font-size:12px;line-height:1.6;color:#9A9396;">
-                        Atur preferensi notifikasi email kapan saja melalui profil Anda di bagian bawah sidebar travelOS (Personal Settings).
+                    ? `<p style="margin:6px 0 0 0;font-family:${FONT_SANS};font-size:11.5px;line-height:1.6;color:#9A9396;">
+                        Preferensi notifikasi email dapat diatur melalui profil Anda di bagian bawah sidebar travelOS (Personal Settings).
                       </p>`
                     : ""
                 }
@@ -217,9 +220,10 @@ function renderEmailLayout(opts: LayoutOptions): { html: string; text: string } 
     "",
     opts.footerNote ||
       "Email ini dikirim otomatis oleh travelOS dan tidak menerima balasan.",
+    "Pemberitahuan kerahasiaan: Email ini bersifat rahasia dan ditujukan khusus bagi penerima internal Egimu Travel. Mohon tidak meneruskan atau menyebarluaskan isi email ini tanpa izin.",
     ...(showPreferenceHint
       ? [
-          "Atur preferensi notifikasi email melalui profil Anda di bagian bawah sidebar travelOS.",
+          "Preferensi notifikasi email dapat diatur melalui profil Anda di bagian bawah sidebar travelOS (Personal Settings).",
         ]
       : []),
   ];
@@ -248,7 +252,7 @@ export function taskAssignedEmail(input: {
     details: [
       { label: "Tugas", value: input.taskTitle },
       { label: "Ditugaskan oleh", value: input.actorName },
-      { label: "Tenggat", value: input.due || "Belum ditentukan" },
+      { label: "Deadline", value: input.due || "Belum ditentukan" },
       ...(input.contextLabel
         ? [{ label: "Terkait", value: input.contextLabel }]
         : []),
@@ -284,7 +288,7 @@ export function taskReassignedInEmail(input: {
     details: [
       { label: "Tugas", value: input.taskTitle },
       { label: "Diubah oleh", value: input.actorName },
-      { label: "Tenggat", value: input.due || "Belum ditentukan" },
+      { label: "Deadline", value: input.due || "Belum ditentukan" },
       ...(input.contextLabel
         ? [{ label: "Terkait", value: input.contextLabel }]
         : []),
@@ -459,12 +463,12 @@ export function digestEmail(input: {
 
   const statCaption =
     input.allSameCategory === "task"
-      ? "Tugas baru dalam 10 menit terakhir"
+      ? "Tugas baru"
       : input.allSameCategory === "journey"
-        ? "Lead & Trip baru dalam 10 menit terakhir"
+        ? "Lead & Trip baru"
         : input.allSameCategory === "finance"
-          ? "Pengajuan koreksi menunggu persetujuan"
-          : "Pembaruan dalam 10 menit terakhir";
+          ? "Pengajuan koreksi"
+          : "Pembaruan baru";
 
   const subject =
     input.allSameCategory === "task"
@@ -504,12 +508,12 @@ export function digestEmail(input: {
 
   const { html, text } = renderEmailLayout({
     appUrl: input.appUrl,
-    eyebrow: "Ringkasan 10 Menit",
+    eyebrow: "Pembaruan",
     illustration: "digest",
     headline,
     greeting: `Halo ${input.recipientName},`,
     paragraphs: [
-      "Beberapa pembaruan masuk secara berdekatan, jadi kami rangkum dalam satu email agar kotak masuk Anda tetap rapi.",
+      "Berikut ringkasan pembaruan terbaru untuk Anda di travelOS.",
     ],
     heroStat: {
       value: String(count),

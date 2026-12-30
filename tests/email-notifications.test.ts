@@ -96,7 +96,7 @@ describe("email templates", () => {
         {
           badge: "Tugas baru",
           title: "Follow up hotel",
-          meta: "Ditugaskan oleh Noufal · Tenggat 2026-12-31",
+          meta: "Ditugaskan oleh Noufal · Deadline 2026-12-31",
           url: "https://travelos.egimu.com/trips/1",
         },
         {
