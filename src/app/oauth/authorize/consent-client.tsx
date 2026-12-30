@@ -119,7 +119,7 @@ export function ConsentClient({
           </div>
         )}
 
-        <form className="form-grid" onSubmit={handleLogin}>
+        <form className="modal-form" onSubmit={handleLogin}>
           <label>
             Email *
             <input
