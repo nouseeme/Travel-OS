@@ -1,12 +1,15 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { verifiedClient, adminClient, dbError } from "@/lib/supabase/server";
 import { body, failure, originCheck } from "@/lib/http";
 import { z } from "zod";
-import type { Snapshot } from "@/lib/model";
+import type { Journey, Person, Snapshot, Task } from "@/lib/model";
 import { validateContent, money } from "@/lib/domain";
 import { parseFilters } from "@/lib/filters";
 import { readNoteDocument } from "@/lib/note-document";
 import { validTimezone } from "@/lib/time";
+import { isEmailConfigured, sendMailOrThrow } from "@/lib/mailer";
+import { invitationEmail } from "@/lib/email-templates";
+import { enqueueWorkspaceNotifications } from "@/lib/notifications";
 export const dynamic = "force-dynamic";
 const commandSchema = z.object({
   timezone: z
@@ -23,6 +26,7 @@ const commandSchema = z.object({
     .default("UTC"),
   action: z.enum([
     "board_move",
+    "save_notification_preferences",
     "save_help_access",
     "edit_contact",
     "bulk_action",
@@ -120,6 +124,14 @@ export async function POST(request: Request) {
         .parse(command.data);
     if (command.action === "save_help_access")
       z.object({ public: z.boolean() }).strict().parse(command.data);
+    if (command.action === "save_notification_preferences")
+      z.object({
+        task: z.boolean(),
+        journey: z.boolean(),
+        finance: z.boolean(),
+      })
+        .strict()
+        .parse(command.data);
     if (command.action === "content") validateContent(command.data || {});
     if (command.action === "edit_contact")
       validateContent({ contacts: [command.data?.contact] });
@@ -180,6 +192,94 @@ export async function POST(request: Request) {
     )
       money(command.data.quote, false);
     const client = await verifiedClient();
+    const notifyActions = new Set([
+      "create_task",
+      "update_task",
+      "create_journey",
+      "update_journey",
+      "edit_transaction",
+    ]);
+    const shouldNotify =
+      notifyActions.has(command.action) &&
+      isEmailConfigured() &&
+      Boolean(process.env.SUPABASE_SECRET_KEY);
+
+    let beforeTask: Task | null = null;
+    let beforeJourney: Journey | null = null;
+    if (shouldNotify && command.id) {
+      try {
+        const admin = adminClient();
+        if (command.action === "update_task") {
+          const prev = await admin
+            .from("tasks")
+            .select("id, version, assignee, parent, data")
+            .eq("id", command.id)
+            .maybeSingle();
+          if (prev.data) {
+            const rowData = (prev.data.data || {}) as Record<string, unknown>;
+            beforeTask = {
+              id: prev.data.id,
+              version: prev.data.version,
+              assignee: prev.data.assignee,
+              parent: prev.data.parent,
+              title: String(rowData.title || ""),
+              description: String(rowData.description || ""),
+              status: (rowData.status as Task["status"]) || "Assigned",
+              due: String(rowData.due || ""),
+              context: (rowData.context as Task["context"]) || "internal",
+              completed_at: (rowData.completed_at as string | null) || null,
+              cancelled_at: (rowData.cancelled_at as string | null) || null,
+              created_by: String(rowData.created_by || ""),
+              created_at: "",
+              updated_at: "",
+            };
+          }
+        } else if (command.action === "update_journey") {
+          const prev = await admin
+            .from("journeys")
+            .select("id, version, kind, data")
+            .eq("id", command.id)
+            .maybeSingle();
+          if (prev.data) {
+            const rowData = (prev.data.data || {}) as Record<string, unknown>;
+            beforeJourney = {
+              id: prev.data.id,
+              version: prev.data.version,
+              kind: prev.data.kind as Journey["kind"],
+              name: String(rowData.name || ""),
+              client: String(rowData.client || ""),
+              pic: String(rowData.pic || ""),
+              people: Array.isArray(rowData.people)
+                ? rowData.people.filter((x): x is string => typeof x === "string")
+                : [],
+              stage: String(rowData.stage || ""),
+              lifecycle: (rowData.lifecycle as Journey["lifecycle"]) || "active",
+              trip_type: String(rowData.trip_type || ""),
+              client_type: String(rowData.client_type || ""),
+              start: String(rowData.start || ""),
+              end: String(rowData.end || ""),
+              guests: null,
+              quote: "",
+              notes: [],
+              contacts: [],
+              days: [],
+              source_lead: null,
+              converted_trip: null,
+              archived_at: null,
+              lost_reason: "",
+              created_at: "",
+              updated_at: "",
+            };
+          }
+        }
+      } catch (err) {
+        console.error(
+          "[notifications] Gagal membaca state sebelumnya:",
+          err instanceof Error ? err.message : String(err),
+        );
+      }
+    }
+
     const { data, error } =
       command.action === "update_invitation"
         ? await client.rpc("update_invitation", {
@@ -189,6 +289,169 @@ export async function POST(request: Request) {
           })
         : await client.rpc("app_command", { command });
     if (error) dbError(error);
+
+    if (shouldNotify && typeof data === "string") {
+      const authUser = await client.auth.getUser();
+      const actorId = authUser.data.user?.id || "";
+      const appUrl = (
+        process.env.APP_URL || new URL(request.url).origin
+      ).replace(/\/+$/, "");
+      if (actorId) {
+        after(async () => {
+          try {
+            const admin = adminClient();
+            const actorRow = await admin
+              .from("memberships")
+              .select("id, workspace_id")
+              .eq("id", actorId)
+              .maybeSingle();
+            if (!actorRow.data) return;
+            const workspaceId = actorRow.data.workspace_id as string;
+            const targetIds = new Set<string>([actorId]);
+            if (command.action === "create_task" || command.action === "update_task") {
+              if (typeof command.data?.assignee === "string" && command.data.assignee) {
+                targetIds.add(command.data.assignee);
+              }
+              if (beforeTask?.assignee) targetIds.add(beforeTask.assignee);
+            } else if (
+              command.action === "create_journey" ||
+              command.action === "update_journey"
+            ) {
+              if (typeof command.data?.pic === "string" && command.data.pic) {
+                targetIds.add(command.data.pic);
+              }
+              if (Array.isArray(command.data?.people)) {
+                for (const id of command.data.people) {
+                  if (typeof id === "string" && id) targetIds.add(id);
+                }
+              }
+            }
+
+            const membersQuery = admin
+              .from("memberships")
+              .select("id, version, name, email, role, status, privileges")
+              .eq("workspace_id", workspaceId);
+            const membersRes =
+              command.action === "edit_transaction"
+                ? await membersQuery.or(`role.eq.admin,id.eq.${actorId}`)
+                : await membersQuery.in("id", [...targetIds]);
+            const people = ((membersRes.data || []) as Person[]).map((p) => ({
+              ...p,
+            }));
+            const actor = people.find((p) => p.id === actorId);
+            if (!actor) return;
+
+            let parentJourney: Journey | null = null;
+            const parentId =
+              typeof command.data?.parent === "string"
+                ? command.data.parent
+                : beforeTask?.parent || null;
+            if (
+              (command.action === "create_task" ||
+                command.action === "update_task") &&
+              parentId
+            ) {
+              const parentRes = await admin
+                .from("journeys")
+                .select("id, kind, data")
+                .eq("id", parentId)
+                .maybeSingle();
+              if (parentRes.data) {
+                const pd = (parentRes.data.data || {}) as Record<string, unknown>;
+                parentJourney = {
+                  id: parentRes.data.id,
+                  version: 1,
+                  kind: parentRes.data.kind as Journey["kind"],
+                  name: String(pd.name || ""),
+                  client: String(pd.client || ""),
+                  pic: String(pd.pic || ""),
+                  people: Array.isArray(pd.people) ? pd.people : [],
+                  stage: String(pd.stage || ""),
+                  lifecycle: "active",
+                  trip_type: "",
+                  client_type: "",
+                  start: "",
+                  end: "",
+                  guests: null,
+                  quote: "",
+                  notes: [],
+                  contacts: [],
+                  days: [],
+                  source_lead: null,
+                  converted_trip: null,
+                  archived_at: null,
+                  lost_reason: "",
+                  created_at: "",
+                  updated_at: "",
+                };
+              }
+            }
+
+            let afterJourney: Journey | null = null;
+            if (
+              command.action === "create_journey" ||
+              command.action === "update_journey"
+            ) {
+              const jRes = await admin
+                .from("journeys")
+                .select("id, version, kind, data")
+                .eq("id", data)
+                .maybeSingle();
+              if (jRes.data) {
+                const jd = (jRes.data.data || {}) as Record<string, unknown>;
+                afterJourney = {
+                  id: jRes.data.id,
+                  version: jRes.data.version,
+                  kind: jRes.data.kind as Journey["kind"],
+                  name: String(jd.name || ""),
+                  client: String(jd.client || ""),
+                  pic: String(jd.pic || ""),
+                  people: Array.isArray(jd.people)
+                    ? jd.people.filter((x): x is string => typeof x === "string")
+                    : [],
+                  stage: String(jd.stage || ""),
+                  lifecycle: (jd.lifecycle as Journey["lifecycle"]) || "active",
+                  trip_type: String(jd.trip_type || ""),
+                  client_type: String(jd.client_type || ""),
+                  start: String(jd.start || ""),
+                  end: String(jd.end || ""),
+                  guests: null,
+                  quote: "",
+                  notes: [],
+                  contacts: [],
+                  days: [],
+                  source_lead: null,
+                  converted_trip: null,
+                  archived_at: null,
+                  lost_reason: "",
+                  created_at: "",
+                  updated_at: "",
+                };
+              }
+            }
+
+            await enqueueWorkspaceNotifications({
+              workspaceId,
+              action: command.action,
+              recordId: data,
+              actor,
+              people,
+              appUrl,
+              commandData: command.data,
+              beforeTask,
+              beforeJourney,
+              afterJourney,
+              parentJourney,
+            });
+          } catch (err) {
+            console.error(
+              "[notifications] Gagal memproses notifikasi email:",
+              err instanceof Error ? err.message : String(err),
+            );
+          }
+        });
+      }
+    }
     if (command.action === "invite" || command.action === "resend_invite") {
       const snapshot = await client.rpc("app_snapshot", {
         view_name: "people",
@@ -224,13 +487,36 @@ export async function POST(request: Request) {
       let sent = false;
       try {
         const admin = adminClient();
-        const redirect = `${process.env.APP_URL || new URL(request.url).origin}/auth/callback?flow=invitation&generation=${invitation.generation}`;
+        const appUrl = (
+          process.env.APP_URL || new URL(request.url).origin
+        ).replace(/\/+$/, "");
+        const redirect = `${appUrl}/auth/callback?flow=invitation&generation=${invitation.generation}`;
         const existing =
           invitation.provider_user ||
           (snapshot.data as Snapshot).people.find(
             (p) => p.email === invitation.email && p.status === "deactivated",
           )?.id;
-        if (existing) {
+        if (isEmailConfigured()) {
+          const linkType = existing ? "recovery" : "invite";
+          const linkRes = await admin.auth.admin.generateLink({
+            type: linkType,
+            email: invitation.email,
+            options: { redirectTo: redirect },
+          });
+          if (linkRes.error) throw linkRes.error;
+          providerId = linkRes.data.user.id;
+          const activationUrl = `${redirect}&token_hash=${encodeURIComponent(linkRes.data.properties.hashed_token)}&type=${linkType}`;
+          const mail = invitationEmail({
+            appUrl,
+            recipientName: invitation.name,
+            inviterName: (snapshot.data as Snapshot).user.name || "Admin travelOS",
+            activationUrl,
+          });
+          await sendMailOrThrow({
+            to: invitation.email,
+            ...mail,
+          });
+        } else if (existing) {
           const reset = await admin.auth.resetPasswordForEmail(
             invitation.email,
             { redirectTo: redirect },
@@ -253,7 +539,11 @@ export async function POST(request: Request) {
         });
         if (saved.error) throw saved.error;
         sent = true;
-      } catch {
+      } catch (err) {
+        console.error(
+          "[invitation] Gagal mengirim email undangan:",
+          err instanceof Error ? err.message : String(err),
+        );
         try {
           await adminClient().rpc("invitation_delivery", {
             invitation_id: invitation.id,

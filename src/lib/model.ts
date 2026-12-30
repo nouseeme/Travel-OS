@@ -180,6 +180,7 @@ export interface Filters {
 }
 export interface Snapshot {
   boardOrders?: import("./board-order").BoardOrders;
+  notificationPreferences?: import("./notification-prefs").EmailNotificationPreferences;
   helpSettings?: { public: boolean; version: number };
   homeTaskCount?: number;
   contactDirectory?: DirectoryContact[];

@@ -58,6 +58,7 @@ import { PlatformCredit, PlatformFooter } from "./platform-credit";
 import { Budget } from "./p2";
 import { InternalDocs } from "./internal-docs";
 import { InternalContacts } from "./internal-contacts";
+import { PersonalSettingsModal } from "./personal-settings";
 import { ClickableRow } from "./clickable-row";
 import { BreadcrumbPicker } from "./breadcrumb-picker";
 import { TransactionDetail } from "./transaction-detail";
@@ -101,6 +102,7 @@ export function Dashboard() {
     [notice, setNotice] = useState(""),
     [activationUrl, setActivationUrl] = useState(""),
     [editor, setEditor] = useState<Editor | null>(null),
+    [personalSettings, setPersonalSettings] = useState(false),
     [busy, setBusy] = useState(false),
     [sidebar, setSidebar] = useState(false),
     [filters, setFilters] = useState<Filters>(() =>
@@ -448,14 +450,30 @@ export function Dashboard() {
         )}
         <div className="sidebar-bottom">
           <div className="sidebar-user">
-            <span className="avatar">
-              {initials(s?.user.name || "Travel OS")}
-            </span>
-            <div>
-              <b>{s?.user.name || "Workspace"}</b>
-              <small>{s?.user.role || "Invite only"}</small>
-            </div>
-            <button aria-label="Logout" onClick={logout}>
+            <button
+              type="button"
+              className="sidebar-user-trigger"
+              onClick={() => {
+                setSidebar(false);
+                setPersonalSettings(true);
+              }}
+              title="Personal Settings"
+              aria-label="Buka Personal Settings"
+            >
+              <span className="avatar">
+                {initials(s?.user.name || "Travel OS")}
+              </span>
+              <div>
+                <b>{s?.user.name || "Workspace"}</b>
+                <small>{s?.user.role || "Invite only"}</small>
+              </div>
+            </button>
+            <button
+              type="button"
+              className="sidebar-logout"
+              aria-label="Logout"
+              onClick={logout}
+            >
               <LogOut size={16} />
             </button>
           </div>
@@ -1707,6 +1725,24 @@ export function Dashboard() {
           </span>
         </footer>
       </div>
+      {personalSettings && s && (
+        <PersonalSettingsModal
+          open={personalSettings}
+          onClose={() => {
+            if (!busy) setPersonalSettings(false);
+          }}
+          user={s.user}
+          preferences={s.notificationPreferences}
+          busy={busy}
+          onSave={async (prefs) => {
+            const ok = await run({
+              action: "save_notification_preferences",
+              data: prefs as unknown as Record<string, unknown>,
+            });
+            if (ok) setPersonalSettings(false);
+          }}
+        />
+      )}
       {editor && s && (
         <Forms
           key={
