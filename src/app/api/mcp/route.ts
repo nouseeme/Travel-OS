@@ -27,6 +27,7 @@ function withCors(response: Response): Response {
 }
 
 function unauthorized(request: Request) {
+  const hasAuthHeader = Boolean(request.headers.get("authorization")?.trim());
   return NextResponse.json(
     {
       jsonrpc: "2.0",
@@ -40,7 +41,10 @@ function unauthorized(request: Request) {
       status: 401,
       headers: {
         ...corsHeaders("GET, POST, DELETE, OPTIONS"),
-        "WWW-Authenticate": wwwAuthenticateHeader(request, "invalid_token"),
+        "WWW-Authenticate": wwwAuthenticateHeader(
+          request,
+          hasAuthHeader ? "invalid_token" : undefined,
+        ),
       },
     },
   );

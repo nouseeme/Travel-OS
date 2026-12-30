@@ -4,9 +4,13 @@ import { contentSecurityPolicy } from "./lib/security-headers";
 import { authCookieOptions } from "./lib/supabase/cookie-options";
 export async function proxy(request: NextRequest) {
   const noteDocument = /^\/[^/]+\/note\/[^/]+\/?$/.test(request.nextUrl.pathname);
+  const isMcpAlias =
+    request.nextUrl.pathname === "/mcp" ||
+    request.nextUrl.pathname.startsWith("/mcp/");
   // Static shared documents supply their own stricter script-free policy.
   const document =
     !noteDocument &&
+    !isMcpAlias &&
     !request.nextUrl.pathname.startsWith("/api/") &&
     !request.nextUrl.pathname.startsWith("/.well-known/") &&
     !request.nextUrl.pathname.startsWith("/share/") &&
@@ -28,6 +32,7 @@ export async function proxy(request: NextRequest) {
   let response = next();
   if (
     !noteDocument &&
+    !isMcpAlias &&
     !request.nextUrl.pathname.startsWith("/.well-known/") &&
     !request.nextUrl.pathname.startsWith("/api/mcp") &&
     !request.nextUrl.pathname.startsWith("/api/oauth/register") &&

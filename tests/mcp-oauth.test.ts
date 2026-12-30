@@ -2,10 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {
+  OAUTH_SCOPES_SUPPORTED,
   generateOpaqueToken,
   hashToken,
   isAllowedRedirectUri,
+  mcpProtectedResourceMetadata,
   verifyPkceS256,
+  wwwAuthenticateHeader,
 } from "../src/lib/mcp/oauth-utils";
 
 test("PKCE S256 verification succeeds for valid verifier and fails for mismatch", () => {
@@ -47,5 +50,31 @@ test("Redirect URI validator allows HTTPS, localhost, and native app schemes; bl
   assert.equal(
     isAllowedRedirectUri("https://claude.ai/cb#fragment-disallowed"),
     false,
+  );
+});
+
+test("OAuth protected-resource metadata advertises offline_access and matches /api/mcp and /mcp", () => {
+  assert.deepEqual([...OAUTH_SCOPES_SUPPORTED], ["mcp", "offline_access"]);
+
+  const apiReq = new Request("https://internal.egimu.com/api/mcp");
+  const apiMeta = mcpProtectedResourceMetadata(apiReq, "/api/mcp");
+  assert.equal(apiMeta.resource, "https://internal.egimu.com/api/mcp");
+  assert.deepEqual(apiMeta.scopes_supported, ["mcp", "offline_access"]);
+  assert.equal(
+    wwwAuthenticateHeader(apiReq),
+    'Bearer resource_metadata="https://internal.egimu.com/.well-known/oauth-protected-resource"',
+  );
+  assert.equal(
+    wwwAuthenticateHeader(apiReq, "invalid_token"),
+    'Bearer resource_metadata="https://internal.egimu.com/.well-known/oauth-protected-resource", error="invalid_token"',
+  );
+
+  const aliasReq = new Request("https://internal.egimu.com/mcp");
+  const aliasMeta = mcpProtectedResourceMetadata(aliasReq, "/mcp");
+  assert.equal(aliasMeta.resource, "https://internal.egimu.com/mcp");
+  assert.deepEqual(aliasMeta.scopes_supported, ["mcp", "offline_access"]);
+  assert.equal(
+    wwwAuthenticateHeader(aliasReq),
+    'Bearer resource_metadata="https://internal.egimu.com/.well-known/oauth-protected-resource/mcp"',
   );
 });

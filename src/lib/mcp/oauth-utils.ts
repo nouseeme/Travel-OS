@@ -48,8 +48,26 @@ export function oauthIssuer(request: Request): string {
   return base.replace(/\/+$/, "");
 }
 
-export function mcpResourceUrl(request: Request): string {
-  return `${oauthIssuer(request)}/api/mcp`;
+export const OAUTH_SCOPES_SUPPORTED = ["mcp", "offline_access"] as const;
+
+export function mcpResourceUrl(
+  request: Request,
+  resourcePath: "/api/mcp" | "/mcp" = "/api/mcp",
+): string {
+  return `${oauthIssuer(request)}${resourcePath}`;
+}
+
+export function mcpProtectedResourceMetadata(
+  request: Request,
+  resourcePath: "/api/mcp" | "/mcp" = "/api/mcp",
+) {
+  const issuer = oauthIssuer(request);
+  return {
+    resource: mcpResourceUrl(request, resourcePath),
+    authorization_servers: [issuer],
+    bearer_methods_supported: ["header"],
+    scopes_supported: [...OAUTH_SCOPES_SUPPORTED],
+  };
 }
 
 export function isAllowedRedirectUri(raw: string): boolean {
@@ -90,7 +108,12 @@ export function corsHeaders(methods = "GET, POST, OPTIONS"): HeadersInit {
 }
 
 export function wwwAuthenticateHeader(request: Request, error?: string): string {
-  const metadataUrl = `${oauthIssuer(request)}/.well-known/oauth-protected-resource`;
+  const pathname = new URL(request.url).pathname.replace(/\/+$/, "");
+  const metadataPath =
+    pathname === "/mcp"
+      ? "/.well-known/oauth-protected-resource/mcp"
+      : "/.well-known/oauth-protected-resource";
+  const metadataUrl = `${oauthIssuer(request)}${metadataPath}`;
   const parts = [`Bearer resource_metadata="${metadataUrl}"`];
   if (error) parts.push(`error="${error}"`);
   return parts.join(", ");
