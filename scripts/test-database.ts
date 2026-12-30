@@ -3170,6 +3170,147 @@ await test("individual note links expose one saved note and can be revoked indep
     });
   }
 });
+await test(
+  "MCP OAuth 2.1 storage, service_role RPCs, admin personal task assignment, and MCP audit tagging",
+  async () => {
+    // 1. Authenticated/anon cannot call service_role MCP RPCs directly
+    await asUser(admin);
+    await assert.rejects(() =>
+      db.query("select public.mcp_snapshot($1, 'Claude', 'home', '{}', null)", [
+        admin,
+      ]),
+    );
+    await assert.rejects(() =>
+      db.query("select * from private.oauth_tokens"),
+    );
+
+    // 2. service_role registers OAuth client, issues code, exchanges/stores token, verifies & rotates
+    await db.exec("reset role; set role service_role");
+    const reg = await db.query<{ r: { client_id: string; client_name: string } }>(
+      "select public.mcp_oauth_register_client($1, $2, $3::text[]) as r",
+      ["tos_client_test123", "Claude Desktop", ["https://claude.ai/cb"]],
+    );
+    assert.equal(reg.rows[0].r.client_name, "Claude Desktop");
+
+    await db.query(
+      "select public.mcp_oauth_create_code($1, $2, $3, $4, $5, 'mcp', null, 300)",
+      [
+        "code_hash_1",
+        "tos_client_test123",
+        admin,
+        "https://claude.ai/cb",
+        "challenge_abc_123",
+      ],
+    );
+    const consumed = await db.query<{ r: { user_id: string } | null }>(
+      "select public.mcp_oauth_consume_code($1, $2, $3) as r",
+      ["code_hash_1", "tos_client_test123", "https://claude.ai/cb"],
+    );
+    assert.equal(consumed.rows[0].r?.user_id, admin);
+    // Single-use code cannot be consumed twice
+    const reused = await db.query<{ r: unknown }>(
+      "select public.mcp_oauth_consume_code($1, $2, $3) as r",
+      ["code_hash_1", "tos_client_test123", "https://claude.ai/cb"],
+    );
+    assert.equal(reused.rows[0].r, null);
+
+    const stored = await db.query<{ id: string }>(
+      "select public.mcp_oauth_store_token($1, $2, $3, $4, 'mcp', null, 3600, 86400) as id",
+      ["at_hash_1", "rt_hash_1", "tos_client_test123", admin],
+    );
+    const tokenId = stored.rows[0].id;
+    const verified = await db.query<{
+      r: { user_id: string; client_name: string } | null;
+    }>("select public.mcp_oauth_verify_access($1) as r", ["at_hash_1"]);
+    assert.equal(verified.rows[0].r?.user_id, admin);
+    assert.equal(verified.rows[0].r?.client_name, "Claude Desktop");
+
+    // 3. Admin creates personal ('internal') task for sales via mcp_command
+    const createdTask = await db.query<{ id: string }>(
+      "select public.mcp_command($1, $2, $3::jsonb) as id",
+      [
+        admin,
+        "Claude Desktop",
+        JSON.stringify({
+          action: "create_task",
+          data: {
+            title: "MCP Personal Task for Sales",
+            description: "Assigned by admin via MCP",
+            context: "internal",
+            parent: null,
+            assignee: sales,
+            due: "2026-12-31",
+          },
+        }),
+      ],
+    );
+    const personalTaskId = createdTask.rows[0].id;
+    assert.ok(personalTaskId);
+
+    // 4. Audit log is automatically tagged with source="mcp" and client="Claude Desktop"
+    const auditSnap = await db.query<{
+      s: { audit: Array<{ entity: string; action: string; metadata: Record<string, unknown> }> };
+    }>("select public.mcp_snapshot($1, $2, 'audit', '{}'::jsonb, null) as s", [
+      admin,
+      "Claude Desktop",
+    ]);
+    const auditRow = auditSnap.rows[0].s.audit.find(
+      (e) => e.entity === personalTaskId && e.action === "create_task",
+    );
+    assert.ok(auditRow);
+    assert.equal(auditRow.metadata.source, "mcp");
+    assert.equal(auditRow.metadata.client, "Claude Desktop");
+    assert.equal(auditRow.metadata.assigned_by_admin, true);
+
+    // 5. Non-admin CANNOT assign personal task to another user via mcp_command
+    await assert.rejects(() =>
+      db.query("select public.mcp_command($1, $2, $3::jsonb)", [
+        sales,
+        "Claude Desktop",
+        JSON.stringify({
+          action: "create_task",
+          data: {
+            title: "Unauthorized personal task",
+            context: "internal",
+            parent: null,
+            assignee: trips,
+          },
+        }),
+      ]),
+    );
+
+    // 6. User-scoped list_oauth_connections and revoke_oauth_connection
+    await asUser(sales);
+    const salesConns = await db.query<{ r: unknown[] }>(
+      "select public.list_oauth_connections() as r",
+    );
+    assert.equal(salesConns.rows[0].r.length, 0);
+    const salesRevoke = await db.query<{ r: boolean }>(
+      "select public.revoke_oauth_connection($1) as r",
+      [tokenId],
+    );
+    assert.equal(salesRevoke.rows[0].r, false);
+
+    await asUser(admin);
+    const adminConns = await db.query<{ r: Array<{ id: string; client_name: string }> }>(
+      "select public.list_oauth_connections() as r",
+    );
+    assert.equal(adminConns.rows[0].r.length, 1);
+    assert.equal(adminConns.rows[0].r[0].client_name, "Claude Desktop");
+    const adminRevoke = await db.query<{ r: boolean }>(
+      "select public.revoke_oauth_connection($1) as r",
+      [tokenId],
+    );
+    assert.equal(adminRevoke.rows[0].r, true);
+
+    await db.exec("reset role; set role service_role");
+    const afterRevoke = await db.query<{ r: unknown }>(
+      "select public.mcp_oauth_verify_access($1) as r",
+      ["at_hash_1"],
+    );
+    assert.equal(afterRevoke.rows[0].r, null);
+  },
+);
 console.log(
   `Database regression: ${passed} scenarios passed (embedded PostgreSQL; hosted Auth/email/concurrency remain separate gates).`,
 );

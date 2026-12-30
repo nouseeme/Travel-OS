@@ -8,6 +8,7 @@ export async function proxy(request: NextRequest) {
   const document =
     !noteDocument &&
     !request.nextUrl.pathname.startsWith("/api/") &&
+    !request.nextUrl.pathname.startsWith("/.well-known/") &&
     !request.nextUrl.pathname.startsWith("/share/") &&
     !request.nextUrl.pathname.startsWith("/s/");
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
@@ -27,6 +28,10 @@ export async function proxy(request: NextRequest) {
   let response = next();
   if (
     !noteDocument &&
+    !request.nextUrl.pathname.startsWith("/.well-known/") &&
+    !request.nextUrl.pathname.startsWith("/api/mcp") &&
+    !request.nextUrl.pathname.startsWith("/api/oauth/register") &&
+    !request.nextUrl.pathname.startsWith("/api/oauth/token") &&
     !request.nextUrl.pathname.startsWith("/share/") &&
     !request.nextUrl.pathname.startsWith("/s/") &&
     !request.nextUrl.pathname.startsWith("/t/") &&

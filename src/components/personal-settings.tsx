@@ -1,6 +1,6 @@
 "use client";
-import { useState, useEffect } from "react";
-import { Bell, Mail } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { Bell, Mail, Plug, Unplug } from "lucide-react";
 import type { Person } from "@/lib/model";
 import {
   DEFAULT_NOTIFICATION_PREFERENCES,
@@ -10,6 +10,31 @@ import {
 import { Modal } from "./ui/dialog";
 import { Button } from "./ui/button";
 import { initials } from "@/lib/format";
+
+interface OAuthConnection {
+  id: string;
+  client_id: string;
+  client_name: string;
+  scope: string;
+  created_at: string;
+  last_used_at: string | null;
+  expires_at: string;
+}
+
+function formatShortDate(iso: string | null): string {
+  if (!iso) return "Belum pernah dipakai";
+  try {
+    return new Intl.DateTimeFormat("id-ID", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+}
 
 export function PersonalSettingsModal({
   open,
@@ -31,6 +56,30 @@ export function PersonalSettingsModal({
       preferences || DEFAULT_NOTIFICATION_PREFERENCES,
     ),
   );
+  const [connections, setConnections] = useState<OAuthConnection[]>([]);
+  const [loadingConnections, setLoadingConnections] = useState(false);
+  const [revokingId, setRevokingId] = useState<string | null>(null);
+  const [connError, setConnError] = useState("");
+
+  const loadConnections = useCallback(async () => {
+    setLoadingConnections(true);
+    setConnError("");
+    try {
+      const res = await fetch("/api/oauth/connections", {
+        cache: "no-store",
+      });
+      if (!res.ok) {
+        setConnections([]);
+        return;
+      }
+      const json = (await res.json()) as { connections?: OAuthConnection[] };
+      setConnections(Array.isArray(json.connections) ? json.connections : []);
+    } catch {
+      setConnError("Gagal memuat daftar aplikasi AI terhubung.");
+    } finally {
+      setLoadingConnections(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (open) {
@@ -39,8 +88,30 @@ export function PersonalSettingsModal({
           preferences || DEFAULT_NOTIFICATION_PREFERENCES,
         ),
       );
+      void loadConnections();
     }
-  }, [open, preferences]);
+  }, [open, preferences, loadConnections]);
+
+  const handleRevoke = async (id: string) => {
+    setRevokingId(id);
+    setConnError("");
+    try {
+      const res = await fetch("/api/oauth/connections", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      if (!res.ok) {
+        setConnError("Gagal memutuskan akses aplikasi AI.");
+        return;
+      }
+      setConnections((prev) => prev.filter((c) => c.id !== id));
+    } catch {
+      setConnError("Gagal memutuskan akses aplikasi AI.");
+    } finally {
+      setRevokingId(null);
+    }
+  };
 
   const toggle = (key: keyof EmailNotificationPreferences) => {
     setDraft((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -135,6 +206,49 @@ export function PersonalSettingsModal({
           <Button type="submit" disabled={busy}>
             {busy ? "Menyimpan..." : "Simpan preferensi"}
           </Button>
+        </div>
+
+        <div className="pref-section-head" style={{ marginTop: 12 }}>
+          <Plug size={14} />
+          <span>Connected AI Apps (MCP)</span>
+        </div>
+
+        {connError && <div className="notice">{connError}</div>}
+
+        <div className="pref-list">
+          {loadingConnections ? (
+            <div className="pref-row">
+              <small>Memuat aplikasi AI terhubung...</small>
+            </div>
+          ) : connections.length === 0 ? (
+            <div className="pref-row">
+              <small>
+                Belum ada aplikasi AI (Claude, ChatGPT, Cursor, dll.) yang
+                terhubung ke akun Anda.
+              </small>
+            </div>
+          ) : (
+            connections.map((conn) => (
+              <div className="pref-row" key={conn.id}>
+                <div>
+                  <b>{conn.client_name}</b>
+                  <small>
+                    Terhubung: {formatShortDate(conn.created_at)} · Terakhir
+                    dipakai: {formatShortDate(conn.last_used_at)}
+                  </small>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={revokingId === conn.id}
+                  onClick={() => void handleRevoke(conn.id)}
+                >
+                  <Unplug size={13} />
+                  {revokingId === conn.id ? "Memutus..." : "Putuskan Akses"}
+                </Button>
+              </div>
+            ))
+          )}
         </div>
       </form>
     </Modal>
