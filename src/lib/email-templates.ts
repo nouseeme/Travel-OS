@@ -105,25 +105,16 @@ function renderEmailLayout(opts: LayoutOptions): { html: string; text: string } 
       <tr>
         <td align="center" style="padding:40px 20px 56px 20px;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;">
-            <!-- Top Editorial Header (Vercel Wrapped rhythm) -->
+            <!-- Top Editorial Header -->
             <tr>
               <td style="padding-bottom:36px;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                <table role="presentation" cellpadding="0" cellspacing="0">
                   <tr>
-                    <td align="left" style="vertical-align:middle;">
-                      <table role="presentation" cellpadding="0" cellspacing="0">
-                        <tr>
-                          <td style="vertical-align:middle;padding-right:10px;">
-                            <img src="${escapeHtml(logoUrl)}" alt="Egimu Travel" width="26" height="26" style="display:block;width:26px;height:26px;border-radius:6px;object-fit:cover;" />
-                          </td>
-                          <td style="vertical-align:middle;">
-                            <span style="font-family:${FONT_SANS};font-size:15px;font-weight:700;letter-spacing:-0.02em;color:#1C1618;">travelOS</span>
-                          </td>
-                        </tr>
-                      </table>
+                    <td style="vertical-align:middle;padding-right:10px;">
+                      <img src="${escapeHtml(logoUrl)}" alt="Egimu Travel" width="26" height="26" style="display:block;width:26px;height:26px;border-radius:6px;object-fit:cover;" />
                     </td>
-                    <td align="right" style="vertical-align:middle;">
-                      <span style="font-family:${FONT_SANS};font-size:11px;font-weight:600;letter-spacing:0.11em;text-transform:uppercase;color:#787174;">${escapeHtml(opts.eyebrow)}</span>
+                    <td style="vertical-align:middle;">
+                      <span style="font-family:${FONT_SANS};font-size:15px;font-weight:700;letter-spacing:-0.02em;color:#1C1618;">travelOS</span>
                     </td>
                   </tr>
                 </table>
@@ -162,7 +153,7 @@ function renderEmailLayout(opts: LayoutOptions): { html: string; text: string } 
                   <tr>
                     <td align="left" style="vertical-align:middle;padding-right:16px;">
                       <div style="font-family:${FONT_SANS};font-size:15px;font-weight:700;letter-spacing:-0.015em;color:#1C1618;">Egimu Travel</div>
-                      <div style="font-family:${FONT_SANS};font-size:12px;color:#736C6F;margin-top:2px;">${escapeHtml(opts.footerNote || "Notifikasi otomatis · tanpa balasan")}</div>
+                      <div style="font-family:${FONT_SANS};font-size:12px;line-height:1.5;color:#736C6F;margin-top:2px;">${escapeHtml(opts.footerNote || "Jangan membalas ke email ini karena tidak akan terbaca.")}</div>
                     </td>
                     <td align="right" style="vertical-align:middle;white-space:nowrap;">
                       <a href="${escapeHtml(opts.ctaUrl)}" style="display:inline-block;background-color:#23191D;color:#FFFFFF;font-family:${FONT_SANS};font-size:13.5px;font-weight:600;text-decoration:none;padding:12px 22px;border-radius:999px;letter-spacing:-0.01em;">${escapeHtml(opts.ctaLabel)} &rarr;</a>
@@ -219,7 +210,7 @@ function renderEmailLayout(opts: LayoutOptions): { html: string; text: string } 
     `${opts.ctaLabel}: ${opts.ctaUrl}`,
     "",
     opts.footerNote ||
-      "Email ini dikirim otomatis oleh travelOS dan tidak menerima balasan.",
+      "Jangan membalas ke email ini karena tidak akan terbaca.",
     "Pemberitahuan kerahasiaan: Email ini bersifat rahasia dan ditujukan khusus bagi penerima internal Egimu Travel. Mohon tidak meneruskan atau menyebarluaskan isi email ini tanpa izin.",
     ...(showPreferenceHint
       ? [
