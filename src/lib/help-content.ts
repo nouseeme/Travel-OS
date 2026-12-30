@@ -547,4 +547,50 @@ export const helpSections = [
       ],
     ],
   },
+  {
+    id: "mcp",
+    title: "Remote MCP — hubungkan Travel OS ke asisten AI",
+    role: "Untuk semua anggota tim yang memakai Claude, ChatGPT, Cursor, atau Antigravity",
+    intro:
+      "Kamu bisa menghubungkan Travel OS langsung ke asisten AI (Claude.ai, ChatGPT Connectors, Claude Desktop, Cursor, atau Antigravity) lewat Remote MCP Server. Setiap orang login memakai akun Travel OS pribadinya, sehingga semua hak akses dan Audit Log tetap mengikuti akun masing-masing.",
+    steps: [
+      "Di aplikasi AI pilihanmu, tambahkan Remote MCP / Connector dengan alamat https://<domain-travelos>/api/mcp.",
+      "Saat popup browser terbuka, login dengan email dan password akun Travel OS milikmu, lalu klik Izinkan Akses.",
+      "Mulai minta AI membaca data atau membantu mencatat pekerjaan (task, lead, trip, itinerary, catatan, transaksi, dokumen, hingga link share).",
+      "Kapan saja ingin memutus koneksi, buka profil di kiri bawah → Personal Settings → Connected AI Apps (MCP), lalu klik Putuskan Akses.",
+    ],
+    parts: [
+      {
+        title: "Hak akses & batasan keamanan",
+        text: [
+          "Asisten AI berjalan persis di bawah akun yang login: role (admin/member) dan privilege tiap modul (Sales, Trips, Finance, Docs) tetap ditegakkan langsung di database.",
+          "Demi keamanan, aksi hapus atau void permanen (void transaksi kas, hapus dokumen internal, hapus kontak, hapus budget, deactivate anggota, dan bulk action) sengaja dikunci agar hanya bisa dilakukan lewat Web UI Travel OS.",
+        ],
+      },
+      {
+        title: "Task pribadi lewat AI (khusus Admin vs Member)",
+        text: [
+          "Anggota biasa hanya bisa membuat dan mengelola task pribadi miliknya sendiri. Jika akunmu ber-role admin, kamu bisa meminta AI membuatkan atau melihat daftar task pribadi milik anggota tim lain cukup dengan menyebut nama atau email mereka.",
+          "Untuk menjaga privasi pekerjaan masing-masing, admin tetap tidak bisa mengedit, mengubah status, atau membatalkan task pribadi milik anggota lain lewat MCP.",
+        ],
+      },
+      {
+        title: "Pencatatan Audit & cabut akses",
+        text: [
+          "Semua aksi tulis dan ekspor CSV yang dilakukan lewat AI tetap tercatat di Audit history dengan pelaku akunmu sendiri beserta penanda source: mcp dan nama aplikasi AI-nya.",
+          "Daftar aplikasi AI yang terhubung ke akunmu bisa dilihat dan diputus kapan saja melalui Personal Settings → Connected AI Apps (MCP).",
+        ],
+      },
+    ],
+    cases: [
+      [
+        "Aksi saya ditolak saat menyuruh AI void transaksi atau hapus dokumen",
+        "Memang disengaja. Semua aksi hapus/void permanen hanya bisa dilakukan langsung melalui Web UI Travel OS agar tidak terjadi penghapusan tidak sengaja lewat AI.",
+      ],
+      [
+        "AI meminta login ulang atau muncul error 401",
+        "Bisa jadi sesi akses sudah kedaluwarsa atau baru saja kamu putus dari Personal Settings. Lakukan reconnect di aplikasi AI lalu login kembali dengan akun Travel OS milikmu.",
+      ],
+    ],
+  },
 ];
