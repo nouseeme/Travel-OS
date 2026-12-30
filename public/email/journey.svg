@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="176" viewBox="0 0 240 176" fill="none">
+  <!-- Soft sage-cream backdrop -->
+  <rect x="10" y="22" width="196" height="136" rx="28" fill="#DCE9DF"/>
+  <!-- Boarding pass card -->
+  <rect x="28" y="46" width="160" height="92" rx="14" fill="#23191D"/>
+  <!-- Ticket notch circles -->
+  <circle cx="144" cy="46" r="9" fill="#DCE9DF"/>
+  <circle cx="144" cy="138" r="9" fill="#DCE9DF"/>
+  <!-- Perforation line -->
+  <line x1="144" y1="60" x2="144" y2="124" stroke="#51454A" stroke-width="2.5" stroke-dasharray="5 5"/>
+  <!-- Cream boarding pass inner accents -->
+  <rect x="46" y="66" width="52" height="8" rx="4" fill="#FAF7F2"/>
+  <rect x="46" y="84" width="76" height="6" rx="3" fill="#8C8085"/>
+  <rect x="46" y="98" width="60" height="6" rx="3" fill="#8C8085"/>
+  <!-- Warm butter-lime route pill -->
+  <rect x="46" y="114" width="44" height="10" rx="5" fill="#EAF0A6"/>
+  <!-- Right stub paper plane badge -->
+  <circle cx="184" cy="44" r="26" fill="#EA4C2A"/>
+  <path d="M172 45L195 35L187 57L182 48L172 45Z" fill="#FFFFFF"/>
+  <!-- Small route dots -->
+  <circle cx="214" cy="126" r="6" fill="#23191D"/>
+</svg>

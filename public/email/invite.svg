@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="176" viewBox="0 0 240 176" fill="none">
+  <!-- Soft sage backdrop -->
+  <rect x="10" y="22" width="196" height="136" rx="28" fill="#DCE9DF"/>
+  <!-- Passport / Welcome book -->
+  <rect x="46" y="34" width="116" height="116" rx="16" fill="#23191D"/>
+  <!-- Spine accent -->
+  <rect x="46" y="34" width="16" height="116" rx="8" fill="#3A2D32"/>
+  <!-- Globe circle emblem in warm butter-lime -->
+  <circle cx="110" cy="82" r="26" stroke="#EAF0A6" stroke-width="3.5"/>
+  <ellipse cx="110" cy="82" rx="12" ry="26" stroke="#EAF0A6" stroke-width="3"/>
+  <line x1="84" y1="82" x2="136" y2="82" stroke="#EAF0A6" stroke-width="3"/>
+  <!-- Title bar -->
+  <rect x="86" y="122" width="48" height="6" rx="3" fill="#FAF7F2"/>
+  <!-- Coral welcome spark badge -->
+  <circle cx="174" cy="48" r="25" fill="#EA4C2A"/>
+  <path d="M174 37V59M163 48H185" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="212" cy="126" r="6" fill="#23191D"/>
+</svg>

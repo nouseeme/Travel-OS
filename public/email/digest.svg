@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="176" viewBox="0 0 240 176" fill="none">
+  <!-- Soft warm butter-lime backdrop -->
+  <rect x="10" y="22" width="196" height="136" rx="28" fill="#EAF0A6"/>
+  <!-- Back stacked card -->
+  <rect x="44" y="34" width="136" height="92" rx="14" fill="#FAF7F2" stroke="#23191D" stroke-width="3"/>
+  <!-- Front espresso card -->
+  <rect x="28" y="52" width="144" height="92" rx="14" fill="#23191D"/>
+  <!-- Clean editorial lines -->
+  <rect x="46" y="74" width="76" height="7" rx="3.5" fill="#FAF7F2"/>
+  <rect x="46" y="92" width="104" height="6" rx="3" fill="#8C8085"/>
+  <rect x="46" y="108" width="84" height="6" rx="3" fill="#8C8085"/>
+  <!-- Coral sparkle/stack badge -->
+  <circle cx="180" cy="48" r="26" fill="#EA4C2A"/>
+  <path d="M180 34L183.5 44.5L194 48L183.5 51.5L180 62L176.5 51.5L166 48L176.5 44.5L180 34Z" fill="#FFFFFF"/>
+  <circle cx="212" cy="128" r="6" fill="#23191D"/>
+</svg>

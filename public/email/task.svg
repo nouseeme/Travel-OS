@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="176" viewBox="0 0 240 176" fill="none">
+  <!-- Soft warm butter-lime organic backdrop pill -->
+  <rect x="8" y="24" width="196" height="136" rx="28" fill="#EAF0A6"/>
+  <!-- Deep espresso envelope / task card -->
+  <rect x="28" y="42" width="152" height="100" rx="14" fill="#23191D"/>
+  <!-- Crisp cream envelope flap -->
+  <path d="M32 46L104 100L176 46" fill="#FAF7F2"/>
+  <path d="M32 46L104 100L176 46" stroke="#23191D" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Subtle checklist lines on cream flap -->
+  <rect x="86" y="60" width="36" height="5" rx="2.5" fill="#D5CFC7"/>
+  <!-- Coral-vermilion notification badge -->
+  <circle cx="176" cy="46" r="28" fill="#EA4C2A"/>
+  <!-- Crisp white check / badge mark -->
+  <path d="M165 46.5L172.5 54L188 38.5" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Playful editorial accent dot -->
+  <circle cx="212" cy="128" r="7" fill="#23191D"/>
+  <circle cx="212" cy="108" r="3.5" fill="#EA4C2A"/>
+</svg>

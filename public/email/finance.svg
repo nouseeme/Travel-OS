@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="176" viewBox="0 0 240 176" fill="none">
+  <!-- Warm sand-cream backdrop -->
+  <rect x="10" y="22" width="196" height="136" rx="28" fill="#F2E7D8"/>
+  <!-- Ledger sheet -->
+  <rect x="44" y="36" width="124" height="112" rx="14" fill="#23191D"/>
+  <!-- Cream header band inside ledger -->
+  <rect x="58" y="52" width="96" height="24" rx="7" fill="#FAF7F2"/>
+  <rect x="68" y="61" width="46" height="6" rx="3" fill="#23191D"/>
+  <!-- Ledger rows -->
+  <rect x="58" y="90" width="58" height="6" rx="3" fill="#8C8085"/>
+  <rect x="128" y="90" width="26" height="6" rx="3" fill="#EAF0A6"/>
+  <rect x="58" y="108" width="48" height="6" rx="3" fill="#8C8085"/>
+  <rect x="122" y="108" width="32" height="6" rx="3" fill="#FAF7F2"/>
+  <rect x="58" y="126" width="64" height="6" rx="3" fill="#8C8085"/>
+  <!-- Coral review badge -->
+  <circle cx="176" cy="46" r="26" fill="#EA4C2A"/>
+  <rect x="173" y="33" width="6" height="16" rx="3" fill="#FFFFFF"/>
+  <circle cx="176" cy="57" r="3.5" fill="#FFFFFF"/>
+  <circle cx="212" cy="126" r="6" fill="#23191D"/>
+</svg>

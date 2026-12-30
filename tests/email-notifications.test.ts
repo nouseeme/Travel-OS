@@ -15,7 +15,7 @@ import {
 import { getSmtpConfig } from "../src/lib/mailer";
 
 describe("email templates", () => {
-  it("renders Klarna-style editorial HTML with hosted Egimu logo and escapes user input", () => {
+  it("renders editorial serif/sans HTML with hosted illustration & Egimu logo and escapes user input", () => {
     const mail = taskAssignedEmail({
       appUrl: "https://travelos.egimu.com/",
       recipientName: "Budi <script>",
@@ -27,12 +27,16 @@ describe("email templates", () => {
     });
 
     assert.equal(mail.subject, "[travelOS] Tugas baru: Follow up & konfirmasi");
-    assert.match(mail.html, /#EFE4D8/);
-    assert.match(mail.html, /#0B0B0B/);
+    assert.match(mail.html, /Newsreader/);
+    assert.match(
+      mail.html,
+      /https:\/\/travelos\.egimu\.com\/email\/task\.png/,
+    );
     assert.match(
       mail.html,
       /https:\/\/travelos\.egimu\.com\/brand\/egimu-logo\.jpg/,
     );
+    assert.match(mail.html, /border-radius:999px/);
     assert.match(mail.html, /Budi &lt;script&gt;/);
     assert.doesNotMatch(mail.html, /<script>/);
     assert.match(mail.text, /Follow up & konfirmasi/);
@@ -81,7 +85,7 @@ describe("email templates", () => {
       inviterName: "Noufal",
       activationUrl: "https://travelos.egimu.com/auth/callback?token_hash=xyz",
     });
-    assert.match(invite.html, /Aktifkan akun travelOS/);
+    assert.match(invite.html, /Aktifkan akun/);
     assert.doesNotMatch(invite.html, /Personal Settings/);
 
     const digest = digestEmail({

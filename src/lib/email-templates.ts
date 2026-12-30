@@ -4,16 +4,26 @@ export interface EmailContent {
   text: string;
 }
 
+type IllustrationKey = "task" | "journey" | "finance" | "digest" | "invite";
+
 interface DetailRow {
   label: string;
   value: string;
 }
 
+interface HeroStat {
+  value: string;
+  caption: string;
+}
+
 interface LayoutOptions {
   appUrl: string;
+  eyebrow: string;
+  illustration: IllustrationKey;
   headline: string;
   greeting: string;
   paragraphs: string[];
+  heroStat?: HeroStat;
   details?: DetailRow[];
   extraHtml?: string;
   extraText?: string[];
@@ -22,6 +32,10 @@ interface LayoutOptions {
   footerNote?: string;
   showPreferenceHint?: boolean;
 }
+
+const FONT_SERIF = "'Newsreader', Georgia, 'Times New Roman', serif";
+const FONT_SANS =
+  "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
 function escapeHtml(value: string): string {
   return value
@@ -39,24 +53,37 @@ function cleanBaseUrl(appUrl: string): string {
 function renderEmailLayout(opts: LayoutOptions): { html: string; text: string } {
   const baseUrl = cleanBaseUrl(opts.appUrl);
   const logoUrl = `${baseUrl}/brand/egimu-logo.jpg`;
+  const illustrationUrl = `${baseUrl}/email/${opts.illustration}.png`;
   const details = (opts.details || []).filter((d) => d.value.trim().length > 0);
   const showPreferenceHint = opts.showPreferenceHint !== false;
+  const hostDisplay = baseUrl.replace(/^https?:\/\//, "");
 
   const paragraphsHtml = opts.paragraphs
     .map(
       (p) =>
-        `<p style="margin:0 0 14px 0;font-size:15px;line-height:1.58;color:#141414;">${escapeHtml(p)}</p>`,
+        `<p style="margin:0 0 14px 0;font-family:${FONT_SANS};font-size:15px;line-height:1.68;color:#332D30;">${escapeHtml(p)}</p>`,
     )
     .join("");
 
+  const heroStatHtml = opts.heroStat
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0 8px 0;">
+        <tr>
+          <td>
+            <div style="font-family:${FONT_SANS};font-size:12px;font-weight:600;color:#736C6F;margin-bottom:6px;">${escapeHtml(opts.heroStat.caption)}</div>
+            <div style="font-family:${FONT_SANS};font-size:56px;line-height:1;font-weight:500;letter-spacing:-0.04em;color:#1C1618;font-variant-numeric:tabular-nums;">${escapeHtml(opts.heroStat.value)}</div>
+          </td>
+        </tr>
+      </table>`
+    : "";
+
   const detailsHtml =
     details.length > 0
-      ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0 24px 0;border-top:1px solid #D9CBBF;border-bottom:1px solid #D9CBBF;">
+      ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:26px 0 8px 0;border-top:1px solid #EBE7E2;">
           ${details
             .map(
               (row) => `<tr>
-                <td style="padding:10px 12px 10px 0;font-size:13px;line-height:1.45;color:#5C544D;white-space:nowrap;vertical-align:top;width:120px;">${escapeHtml(row.label)}</td>
-                <td style="padding:10px 0;font-size:14px;line-height:1.45;color:#0B0B0B;font-weight:600;vertical-align:top;">${escapeHtml(row.value)}</td>
+                <td style="padding:12px 16px 12px 0;border-bottom:1px solid #EBE7E2;font-family:${FONT_SANS};font-size:12.5px;line-height:1.5;color:#756E71;white-space:nowrap;vertical-align:top;width:136px;">${escapeHtml(row.label)}</td>
+                <td style="padding:12px 0;border-bottom:1px solid #EBE7E2;font-family:${FONT_SANS};font-size:14px;line-height:1.5;color:#1C1618;font-weight:600;vertical-align:top;">${escapeHtml(row.value)}</td>
               </tr>`,
             )
             .join("")}
@@ -69,73 +96,93 @@ function renderEmailLayout(opts: LayoutOptions): { html: string; text: string } 
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>${escapeHtml(opts.headline)}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   </head>
-  <body style="margin:0;padding:0;background-color:#FFFFFF;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;color:#141414;">
+  <body style="margin:0;padding:0;background-color:#FFFFFF;font-family:${FONT_SANS};-webkit-font-smoothing:antialiased;color:#1C1618;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#FFFFFF;">
       <tr>
-        <td align="center" style="padding:28px 16px 40px 16px;">
+        <td align="center" style="padding:40px 20px 56px 20px;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;">
-            <!-- Main warm beige editorial card -->
+            <!-- Top Editorial Header (Vercel Wrapped rhythm) -->
             <tr>
-              <td style="background-color:#EFE4D8;padding:36px 36px 40px 36px;">
+              <td style="padding-bottom:36px;">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                   <tr>
-                    <td align="left" style="padding-bottom:28px;">
-                      <span style="font-size:19px;font-weight:800;letter-spacing:-0.03em;color:#0B0B0B;">travelOS</span>
+                    <td align="left" style="vertical-align:middle;">
+                      <table role="presentation" cellpadding="0" cellspacing="0">
+                        <tr>
+                          <td style="vertical-align:middle;padding-right:10px;">
+                            <img src="${escapeHtml(logoUrl)}" alt="Egimu Travel" width="26" height="26" style="display:block;width:26px;height:26px;border-radius:6px;object-fit:cover;" />
+                          </td>
+                          <td style="vertical-align:middle;">
+                            <span style="font-family:${FONT_SANS};font-size:15px;font-weight:700;letter-spacing:-0.02em;color:#1C1618;">travelOS</span>
+                          </td>
+                        </tr>
+                      </table>
                     </td>
-                    <td align="right" style="padding-bottom:28px;">
-                      <a href="${escapeHtml(baseUrl)}" style="font-size:12px;font-weight:600;color:#141414;text-decoration:none;">Buka travelOS &rarr;</a>
-                    </td>
-                  </tr>
-                </table>
-
-                <h1 style="margin:0 0 22px 0;font-size:34px;line-height:1.1;letter-spacing:-0.03em;font-weight:800;color:#0B0B0B;">${escapeHtml(opts.headline)}</h1>
-
-                <p style="margin:0 0 14px 0;font-size:15px;line-height:1.58;color:#141414;">${escapeHtml(opts.greeting)}</p>
-
-                ${paragraphsHtml}
-
-                ${detailsHtml}
-
-                ${opts.extraHtml || ""}
-
-                <table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px 0 26px 0;">
-                  <tr>
-                    <td style="background-color:#0B0B0B;">
-                      <a href="${escapeHtml(opts.ctaUrl)}" style="display:inline-block;padding:14px 26px;font-size:14px;font-weight:700;color:#FFFFFF;text-decoration:none;letter-spacing:-0.01em;">${escapeHtml(opts.ctaLabel)}</a>
+                    <td align="right" style="vertical-align:middle;">
+                      <span style="font-family:${FONT_SANS};font-size:11px;font-weight:600;letter-spacing:0.11em;text-transform:uppercase;color:#787174;">${escapeHtml(opts.eyebrow)}</span>
                     </td>
                   </tr>
                 </table>
-
-                <p style="margin:0;font-size:13px;line-height:1.55;color:#524B45;font-style:italic;">
-                  ${escapeHtml(opts.footerNote || "Email ini dikirim otomatis oleh travelOS dan tidak menerima balasan.")}
-                </p>
               </td>
             </tr>
 
-            <!-- White brand footer below card -->
+            <!-- Custom Flat-Vector Editorial Illustration (Sincerely Mail rhythm) -->
             <tr>
-              <td style="background-color:#FFFFFF;padding:28px 36px 8px 36px;">
-                <table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:14px;">
+              <td style="padding-bottom:26px;">
+                <img src="${escapeHtml(illustrationUrl)}" alt="${escapeHtml(opts.eyebrow)}" width="136" height="100" style="display:block;width:136px;height:100px;border:0;outline:none;" />
+              </td>
+            </tr>
+
+            <!-- Editorial Serif Display Headline -->
+            <tr>
+              <td style="padding-bottom:20px;">
+                <h1 style="margin:0;font-family:${FONT_SERIF};font-size:38px;line-height:1.12;letter-spacing:-0.025em;font-weight:500;color:#1C1618;">${escapeHtml(opts.headline)}</h1>
+              </td>
+            </tr>
+
+            <!-- Body Copy & Content -->
+            <tr>
+              <td style="padding-bottom:32px;">
+                <p style="margin:0 0 12px 0;font-family:${FONT_SANS};font-size:15px;line-height:1.65;color:#1C1618;font-weight:600;">${escapeHtml(opts.greeting)}</p>
+                ${paragraphsHtml}
+                ${heroStatHtml}
+                ${detailsHtml}
+                ${opts.extraHtml || ""}
+              </td>
+            </tr>
+
+            <!-- Signature Bottom Action Row (Sincerely Mail hairline + pill CTA) -->
+            <tr>
+              <td style="border-top:1.5px solid #1C1618;padding-top:22px;padding-bottom:36px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                   <tr>
-                    <td style="vertical-align:middle;padding-right:10px;">
-                      <img src="${escapeHtml(logoUrl)}" alt="Egimu Travel" width="32" height="32" style="display:block;width:32px;height:32px;border-radius:6px;object-fit:cover;" />
+                    <td align="left" style="vertical-align:middle;padding-right:16px;">
+                      <div style="font-family:${FONT_SANS};font-size:15px;font-weight:700;letter-spacing:-0.015em;color:#1C1618;">Egimu Travel</div>
+                      <div style="font-family:${FONT_SANS};font-size:12px;color:#736C6F;margin-top:2px;">${escapeHtml(opts.footerNote || "Notifikasi otomatis · tanpa balasan")}</div>
                     </td>
-                    <td style="vertical-align:middle;">
-                      <span style="font-size:14px;font-weight:800;letter-spacing:-0.02em;color:#0B0B0B;">Egimu Travel</span>
+                    <td align="right" style="vertical-align:middle;white-space:nowrap;">
+                      <a href="${escapeHtml(opts.ctaUrl)}" style="display:inline-block;background-color:#23191D;color:#FFFFFF;font-family:${FONT_SANS};font-size:13.5px;font-weight:600;text-decoration:none;padding:12px 22px;border-radius:999px;letter-spacing:-0.01em;">${escapeHtml(opts.ctaLabel)} &rarr;</a>
                     </td>
                   </tr>
                 </table>
+              </td>
+            </tr>
 
-                <p style="margin:0 0 8px 0;font-size:12px;line-height:1.55;color:#5C544D;">
-                  travelOS &middot; Ruang kerja operasional Egimu Travel<br />
-                  <a href="${escapeHtml(baseUrl)}" style="color:#141414;text-decoration:underline;">${escapeHtml(baseUrl.replace(/^https?:\/\//, ""))}</a>
+            <!-- Quiet Workspace Footer (Thrivology / Vercel Wrapped cleanliness) -->
+            <tr>
+              <td style="border-top:1px solid #EFECE8;padding-top:20px;">
+                <p style="margin:0 0 6px 0;font-family:${FONT_SANS};font-size:12px;line-height:1.6;color:#787174;">
+                  travelOS &middot; Ruang kerja operasional Egimu Travel &middot;
+                  <a href="${escapeHtml(baseUrl)}" style="color:#1C1618;text-decoration:underline;">${escapeHtml(hostDisplay)}</a>
                 </p>
-
                 ${
                   showPreferenceHint
-                    ? `<p style="margin:12px 0 0 0;font-size:12px;line-height:1.5;color:#78716C;">
-                        Ingin mengatur notifikasi email? Klik profil Anda di bagian bawah sidebar travelOS untuk membuka Personal Settings.
+                    ? `<p style="margin:6px 0 0 0;font-family:${FONT_SANS};font-size:12px;line-height:1.6;color:#9A9396;">
+                        Atur preferensi notifikasi email kapan saja melalui profil Anda di bagian bawah sidebar travelOS (Personal Settings).
                       </p>`
                     : ""
                 }
@@ -149,13 +196,16 @@ function renderEmailLayout(opts: LayoutOptions): { html: string; text: string } 
 </html>`;
 
   const textLines = [
-    "travelOS · Egimu Travel",
+    `travelOS · ${opts.eyebrow}`,
     "",
     opts.headline,
     "",
     opts.greeting,
     "",
     ...opts.paragraphs,
+    ...(opts.heroStat
+      ? ["", `${opts.heroStat.caption}: ${opts.heroStat.value}`]
+      : []),
     ...(details.length > 0
       ? ["", ...details.map((d) => `- ${d.label}: ${d.value}`)]
       : []),
@@ -188,10 +238,12 @@ export function taskAssignedEmail(input: {
 }): EmailContent {
   const { html, text } = renderEmailLayout({
     appUrl: input.appUrl,
-    headline: "Tugas baru untuk Anda.",
+    eyebrow: "Tugas Baru",
+    illustration: "task",
+    headline: "Ada tugas baru yang menunggu Anda.",
     greeting: `Halo ${input.recipientName},`,
     paragraphs: [
-      `${input.actorName} baru saja menugaskan pekerjaan kepada Anda di travelOS.`,
+      `${input.actorName} baru saja menugaskan pekerjaan berikut kepada Anda di travelOS.`,
     ],
     details: [
       { label: "Tugas", value: input.taskTitle },
@@ -201,7 +253,7 @@ export function taskAssignedEmail(input: {
         ? [{ label: "Terkait", value: input.contextLabel }]
         : []),
     ],
-    ctaLabel: "Lihat tugas di travelOS",
+    ctaLabel: "Lihat tugas",
     ctaUrl: input.targetUrl,
   });
   return {
@@ -222,7 +274,9 @@ export function taskReassignedInEmail(input: {
 }): EmailContent {
   const { html, text } = renderEmailLayout({
     appUrl: input.appUrl,
-    headline: "Tugas dipindahkan ke Anda.",
+    eyebrow: "Penugasan Ulang",
+    illustration: "task",
+    headline: "Tugas ini sekarang berada di tangan Anda.",
     greeting: `Halo ${input.recipientName},`,
     paragraphs: [
       `${input.actorName} memindahkan penugasan pekerjaan berikut kepada Anda.`,
@@ -256,7 +310,9 @@ export function taskReassignedOutEmail(input: {
 }): EmailContent {
   const { html, text } = renderEmailLayout({
     appUrl: input.appUrl,
-    headline: "Tugas dialihkan ke anggota lain.",
+    eyebrow: "Tugas Dialihkan",
+    illustration: "task",
+    headline: "Tugas dialihkan ke anggota tim lain.",
     greeting: `Halo ${input.recipientName},`,
     paragraphs: [
       `${input.actorName} memindahkan tugas berikut dari Anda ke ${input.newAssigneeName}. Anda tidak lagi menjadi penanggung jawab tugas ini.`,
@@ -269,7 +325,7 @@ export function taskReassignedOutEmail(input: {
         ? [{ label: "Terkait", value: input.contextLabel }]
         : []),
     ],
-    ctaLabel: "Lihat di travelOS",
+    ctaLabel: "Lihat detail",
     ctaUrl: input.targetUrl,
   });
   return {
@@ -292,10 +348,12 @@ export function journeyAssignedEmail(input: {
   const kindLabel = input.kind === "lead" ? "Lead" : "Trip";
   const { html, text } = renderEmailLayout({
     appUrl: input.appUrl,
-    headline: `Anda ditunjuk di ${kindLabel} baru.`,
+    eyebrow: `${kindLabel} · ${input.roleLabel}`,
+    illustration: "journey",
+    headline: `Anda ditambahkan ke ${kindLabel} baru.`,
     greeting: `Halo ${input.recipientName},`,
     paragraphs: [
-      `${input.actorName} menambahkan Anda sebagai ${input.roleLabel} pada ${kindLabel} berikut di travelOS.`,
+      `${input.actorName} menunjuk Anda sebagai ${input.roleLabel} pada ${kindLabel} berikut di travelOS.`,
     ],
     details: [
       { label: kindLabel, value: input.journeyName },
@@ -325,10 +383,12 @@ export function financeCorrectionEmail(input: {
 }): EmailContent {
   const { html, text } = renderEmailLayout({
     appUrl: input.appUrl,
-    headline: "Koreksi transaksi menunggu review.",
+    eyebrow: "Koreksi Finance",
+    illustration: "finance",
+    headline: "Koreksi transaksi menunggu persetujuan.",
     greeting: `Halo ${input.recipientName},`,
     paragraphs: [
-      `${input.actorName} mengajukan koreksi transaksi Finance yang memerlukan persetujuan admin. Ledger tetap menggunakan nominal lama hingga disetujui.`,
+      `${input.actorName} mengajukan koreksi transaksi Finance yang memerlukan tinjauan admin. Ledger tetap menggunakan nominal lama hingga disetujui.`,
     ],
     details: [
       { label: "Transaksi", value: input.transactionTitle },
@@ -337,7 +397,7 @@ export function financeCorrectionEmail(input: {
       { label: "Alasan", value: input.reason || "-" },
       { label: "Diajukan oleh", value: input.actorName },
     ],
-    ctaLabel: "Review koreksi di Finance",
+    ctaLabel: "Review Finance",
     ctaUrl: input.targetUrl,
   });
   return {
@@ -355,16 +415,16 @@ export function invitationEmail(input: {
 }): EmailContent {
   const { html, text } = renderEmailLayout({
     appUrl: input.appUrl,
-    headline: "Anda diundang ke travelOS.",
+    eyebrow: "Undangan Workspace",
+    illustration: "invite",
+    headline: "Selamat datang di ruang kerja Egimu Travel.",
     greeting: `Halo ${input.recipientName || "rekan"},`,
     paragraphs: [
-      `${input.inviterName} mengundang Anda untuk bergabung ke ruang kerja Egimu Travel di travelOS.`,
-      "Klik tombol di bawah untuk mengaktifkan akun dan mulai bekerja bersama tim.",
+      `${input.inviterName} mengundang Anda untuk bergabung ke travelOS. Aktifkan akun Anda lewat tombol di bawah untuk mulai berkolaborasi bersama tim.`,
     ],
-    ctaLabel: "Aktifkan akun travelOS",
+    ctaLabel: "Aktifkan akun",
     ctaUrl: input.activationUrl,
-    footerNote:
-      "Jika Anda merasa tidak mengenal undangan ini, abaikan email ini. Link aktivasi berlaku terbatas dan hanya dapat digunakan sekali.",
+    footerNote: "Link aktivasi berlaku terbatas · sekali pakai",
     showPreferenceHint: false,
   });
   return {
@@ -390,12 +450,21 @@ export function digestEmail(input: {
   const count = input.items.length;
   const headline =
     input.allSameCategory === "task"
-      ? `${count} pembaruan tugas untuk Anda.`
+      ? "Ringkasan tugas terbaru untuk Anda."
       : input.allSameCategory === "journey"
-        ? `${count} penugasan Lead & Trip baru.`
+        ? "Penugasan Lead & Trip terbaru."
         : input.allSameCategory === "finance"
-          ? `${count} koreksi Finance menunggu review.`
-          : `${count} pembaruan baru di travelOS.`;
+          ? "Koreksi Finance menunggu review."
+          : "Ringkasan pembaruan terbaru Anda.";
+
+  const statCaption =
+    input.allSameCategory === "task"
+      ? "Tugas baru dalam 10 menit terakhir"
+      : input.allSameCategory === "journey"
+        ? "Lead & Trip baru dalam 10 menit terakhir"
+        : input.allSameCategory === "finance"
+          ? "Pengajuan koreksi menunggu persetujuan"
+          : "Pembaruan dalam 10 menit terakhir";
 
   const subject =
     input.allSameCategory === "task"
@@ -406,16 +475,17 @@ export function digestEmail(input: {
           ? `[travelOS] ${count} koreksi Finance menunggu review`
           : `[travelOS] ${count} pembaruan baru untuk Anda`;
 
-  const listHtml = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0 24px 0;border-top:1px solid #D9CBBF;">
+  const listHtml = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0 4px 0;border-top:1px solid #EBE7E2;">
     ${input.items
       .map(
-        (item) => `<tr>
-          <td style="padding:13px 0;border-bottom:1px solid #D9CBBF;">
-            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#5C544D;margin-bottom:4px;">${escapeHtml(item.badge)}</div>
-            <div style="font-size:15px;font-weight:700;line-height:1.35;color:#0B0B0B;margin-bottom:3px;">
-              <a href="${escapeHtml(item.url)}" style="color:#0B0B0B;text-decoration:none;">${escapeHtml(item.title)} &rarr;</a>
+        (item, idx) => `<tr>
+          <td style="padding:15px 14px 15px 0;border-bottom:1px solid #EBE7E2;vertical-align:top;width:28px;font-family:${FONT_SERIF};font-size:17px;font-weight:500;color:#8E878A;">${idx + 1}.</td>
+          <td style="padding:15px 0;border-bottom:1px solid #EBE7E2;vertical-align:top;">
+            <div style="font-family:${FONT_SANS};font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;color:#EA4C2A;margin-bottom:4px;">${escapeHtml(item.badge)}</div>
+            <div style="font-family:${FONT_SANS};font-size:15px;font-weight:600;line-height:1.4;color:#1C1618;margin-bottom:3px;">
+              <a href="${escapeHtml(item.url)}" style="color:#1C1618;text-decoration:none;">${escapeHtml(item.title)} &rarr;</a>
             </div>
-            <div style="font-size:13px;line-height:1.45;color:#524B45;">${escapeHtml(item.meta)}</div>
+            <div style="font-family:${FONT_SANS};font-size:13px;line-height:1.5;color:#6E676A;">${escapeHtml(item.meta)}</div>
           </td>
         </tr>`,
       )
@@ -434,11 +504,17 @@ export function digestEmail(input: {
 
   const { html, text } = renderEmailLayout({
     appUrl: input.appUrl,
+    eyebrow: "Ringkasan 10 Menit",
+    illustration: "digest",
     headline,
     greeting: `Halo ${input.recipientName},`,
     paragraphs: [
-      `Berikut ringkasan ${count} pembaruan terbaru untuk Anda dalam 10 menit terakhir di travelOS:`,
+      "Beberapa pembaruan masuk secara berdekatan, jadi kami rangkum dalam satu email agar kotak masuk Anda tetap rapi.",
     ],
+    heroStat: {
+      value: String(count),
+      caption: statCaption,
+    },
     extraHtml: listHtml,
     extraText: listText,
     ctaLabel: "Buka travelOS",
