@@ -1,6 +1,10 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { errTool, okTool, type McpExecutor } from "./executor";
+import {
+  TRAVEL_OS_AGENT_GUIDE_MARKDOWN,
+  TRAVEL_OS_MCP_INSTRUCTIONS,
+} from "./guide";
 import { registerTaskTools } from "./tools/tasks";
 import { registerJourneyTools } from "./tools/journeys";
 import { registerFinanceTools } from "./tools/finance";
@@ -14,9 +18,48 @@ export function createTravelOsMcpServer(exec: McpExecutor): McpServer {
       version: "1.0.0",
     },
     {
-      instructions:
-        "Travel OS (Egimu Travel) Remote MCP Server. Every action executes under the authenticated user's personal Travel OS account, role (admin/member), and module privileges (sales, trips, finance, docs). Permanent deletions/voids (void_transaction, delete_docs, delete_contacts, delete_budget, deactivate, bulk_action) are disabled in MCP and must be done in the Web UI. Admins can create and list personal ('internal') tasks for other active members, but cannot edit, change status, or cancel another member's personal task via MCP.",
+      instructions: TRAVEL_OS_MCP_INSTRUCTIONS,
     },
+  );
+
+  // Expose full operational playbook as an MCP Resource and a read-only tool
+  server.registerResource(
+    "travel-os-guide",
+    "travelos://guide",
+    {
+      title: "Travel OS Agent Playbook & Workflow Guide",
+      description:
+        "Complete operational guide, permission rules, IDR cash semantics, optimistic locking conventions, and MCP guardrails for Travel OS.",
+      mimeType: "text/markdown",
+    },
+    async () => ({
+      contents: [
+        {
+          uri: "travelos://guide",
+          mimeType: "text/markdown",
+          text: TRAVEL_OS_AGENT_GUIDE_MARKDOWN,
+        },
+      ],
+    }),
+  );
+
+  server.registerTool(
+    "get_app_guide",
+    {
+      title: "Get Travel OS Workflow Guide",
+      description:
+        "Return the complete Travel OS operational playbook, workflow rules (Sales, Trips, Tasks, Finance IDR semantics, optimistic locking, sharing, and MCP guardrails). Call this whenever unsure about Travel OS business rules.",
+      inputSchema: {},
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async () => ({
+      content: [
+        {
+          type: "text" as const,
+          text: TRAVEL_OS_AGENT_GUIDE_MARKDOWN,
+        },
+      ],
+    }),
   );
 
   // Core workspace read & discovery tools

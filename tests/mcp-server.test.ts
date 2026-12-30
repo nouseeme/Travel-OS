@@ -191,6 +191,7 @@ test("MCP server lists full-app tools and supports admin personal task assignmen
   });
   const tools = (listRes.result as { tools: Array<{ name: string }> }).tools;
   const toolNames = new Set(tools.map((t) => t.name));
+  assert.ok(toolNames.has("get_app_guide"));
   assert.ok(toolNames.has("get_current_user"));
   assert.ok(toolNames.has("get_workspace_snapshot"));
   assert.ok(toolNames.has("create_task"));
@@ -199,6 +200,29 @@ test("MCP server lists full-app tools and supports admin personal task assignmen
   assert.ok(toolNames.has("create_doc"));
   assert.ok(toolNames.has("manage_share_link"));
   assert.ok(tools.length >= 25);
+
+  // 1b. resources/list & resources/read expose travelos://guide
+  const resList = await callMcpJsonRpc(executor, {
+    jsonrpc: "2.0",
+    id: 10,
+    method: "resources/list",
+    params: {},
+  });
+  const resources = (resList.result as { resources: Array<{ uri: string }> })
+    .resources;
+  assert.ok(resources.some((r) => r.uri === "travelos://guide"));
+
+  const resRead = await callMcpJsonRpc(executor, {
+    jsonrpc: "2.0",
+    id: 11,
+    method: "resources/read",
+    params: { uri: "travelos://guide" },
+  });
+  const guideText = (
+    resRead.result as { contents: Array<{ text: string }> }
+  ).contents[0].text;
+  assert.match(guideText, /Travel OS \(Egimu Travel\)/);
+  assert.match(guideText, /void_transaction/);
 
   // 2. Admin creates personal task for Budi by name
   const createRes = await callMcpJsonRpc(executor, {
